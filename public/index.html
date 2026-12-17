@@ -93,7 +93,29 @@ async function init(){
  if(!me||!localStorage.sesi)return loginForm();
  try{all=JSON.parse(localStorage.cache||'[]')}catch(e){}
  render();
+ await kirimAntrean();
  try{const lama=JSON.stringify(all);await load();if(!$('form')&&JSON.stringify(all)!==lama)render()}catch(e){if(me)alert('Gagal ambil data: '+e.message)}
+}
+const antre=()=>{try{return JSON.parse(localStorage.antrean||'[]')}catch(e){return[]}};
+const milik=()=>antre().filter(x=>x.user==(me&&me.user));
+let mengirim=false;
+async function kirimAntrean(){
+ if(mengirim||!me||!milik().length)return;mengirim=true;let n=0;
+ try{for(const x of milik()){await api({action:'add',data:x.data});localStorage.antrean=JSON.stringify(antre().filter(y=>y.data.id!==x.data.id));n++}}catch(e){}
+ mengirim=false;
+ if(n&&me){await load().catch(()=>{});if(!$('form'))render()}
+}
+addEventListener('online',kirimAntrean);
+const hariIni=()=>new Date().toLocaleDateString('en-GB');
+function kartuHari(){
+ const a=all.filter(r=>r.tgl==hariIni()),q=milik().length,nama=[...new Set(a.map(r=>r.nama))];
+ return (q?`<div class="sheet"><div class="row"><div><b>${q} laporan belum terkirim</b><small>Terkirim otomatis saat ada sinyal dan app terbuka</small></div><button class="act" style="margin-left:auto" onclick="kirimAntrean()">Kirim</button></div></div>`:'')+
+ `<div class="sheet"><div class="row"><div><b>Hari ini: ${a.length} laporan</b><small>${admin()?(nama.length?'Sudah lapor: '+esc(nama.join(', ')):'Belum ada yang lapor'):(a.length?'Laporan hari ini sudah masuk':'Belum ada laporan, tekan + untuk mengisi')}</small></div>${a.length?'<button class="act" style="margin-left:auto" onclick="bagikan()">WhatsApp</button>':''}</div></div>`;
+}
+function bagikan(){
+ const a=all.filter(r=>r.tgl==hariIni());
+ const t=`*Laporan Lapangan ${hariIni()}*\nTotal: ${a.length}\n\n`+a.map((r,i)=>`${i+1}. ${r.jam} ${r.lokasi} (${r.nama}, ${r.shift})\n${r.kerja}`).join('\n\n');
+ open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 function group(a,f){const g={};a.forEach(r=>(g[f(r)||'-']=g[f(r)||'-']||[]).push(r));return Object.entries(g)}
 const bulanDari=r=>r.tgl.slice(3);
@@ -127,7 +149,7 @@ function render(){
   const n={};all.forEach(r=>r.lokasi&&(n[r.lokasi]=(n[r.lokasi]||0)+1));
   html=`<div class="pad"><div class="top"><div class="top"><span class="av">${esc(nama[0])}</span>${h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam'}, ${esc(nama)}</div><span class="pill"><b>${now.getDate()}</b>${mon(now)}</span></div>
   <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
-  <div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
+  ${kartuHari()}<div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
  }else if(tab=='list'){
   html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div class="sheet" id="list"></div>`;
  }else if(tab=='rekap'){
@@ -137,7 +159,7 @@ function render(){
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
- const tanda=tab+all.length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
+ const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
  app.innerHTML=html+`<nav><div>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
@@ -171,11 +193,17 @@ async function save(e){
  e.preventDefault();if(!foto)return alert('Foto dokumentasi belum diisi.');
  const[d,j]=$('#t').value.split('T');
  if(busy)return;busy=true;
- try{await api({action:'add',data:{id:newId,shift:$('#s').value,tgl:d.split('-').reverse().join('/'),jam:j,gps,lokasi:$('#h').value.trim(),kerja:$('#k').value.trim(),foto}})}catch(x){busy=false;return alert('Gagal menyimpan: '+x.message+'. Coba tekan Simpan lagi.')}
+ const data={id:newId,shift:$('#s').value,tgl:d.split('-').reverse().join('/'),jam:j,gps,lokasi:$('#h').value.trim(),kerja:$('#k').value.trim(),foto};
+ try{await api({action:'add',data})}catch(x){
+  busy=false;
+  if(!(x instanceof TypeError)&&navigator.onLine)return alert('Gagal menyimpan: '+x.message+'. Coba tekan Simpan lagi.');
+  try{localStorage.antrean=JSON.stringify([...antre().filter(y=>y.data.id!==data.id),{user:me.user,data}])}catch(e){return alert('Memori antrean penuh. Cari sinyal lalu tekan Simpan lagi.')}
+  go('home');return alert('Tidak ada sinyal. Laporan disimpan di HP dan dikirim nanti.');
+ }
  busy=false;tab='list';q='';render();load().then(render).catch(()=>alert('Tersimpan, tapi daftar belum bisa diperbarui.'));
 }
 function detail(id){const r=all.find(x=>x.id==id);
- app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p><p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
+ app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
 async function del(id){if(!confirm('Hapus laporan ini?'))return;try{await api({action:'delete',id});await load();render()}catch(e){alert('Gagal menghapus: '+e.message)}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.act')&&navigator.vibrate)navigator.vibrate(12)});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&db)render()});
