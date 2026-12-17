@@ -84,6 +84,7 @@ nav{view-transition-name:menu}
 ::view-transition-group(*){animation-duration:.4s;animation-timing-function:var(--halus)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
 }
+.sheet h3{font-size:18px;padding:16px 0 12px;border-bottom:1px solid var(--off);color:var(--gold)}#list>p{margin:0 20px}
 </style></head><body><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -167,7 +168,7 @@ function render(){
   <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
   ${kartuHari()}<div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
  }else if(tab=='list'){
-  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div class="sheet" id="list"></div>`;
+  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
  }else if(tab=='rekap'){
   html=rekap();
  }else{
@@ -182,8 +183,9 @@ function render(){
 }
 let terakhir;
 function hitung(n){const el=$('h1'),t0=performance.now()+500;const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
-const itemRiwayat=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><small>${esc(r.tgl)}</small><b>${esc(r.lokasi||'Tanpa lokasi')}</b><small>${esc(r.kerja)}</small></div></button>`;
-function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja].join(' ').toLowerCase().includes(s)).map(itemRiwayat).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
+const itemRiwayat=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(r.lokasi||'Tanpa lokasi')}</b><small>${esc(r.kerja)}</small></div></button>`;
+const perTanggal=a=>group(a,r=>r.tgl).map(([t,x])=>`<div class="sheet"><h3>${esc(t)}</h3>${x.map(itemRiwayat).join('')}</div>`).join('');
+function filter(){const s=q.toLowerCase();$('#list').innerHTML=perTanggal(all.filter(r=>[r.lokasi,r.tgl,r.kerja].join(' ').toLowerCase().includes(s)))||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
 function go(t){
  const ganti=()=>{tab=t;render();scrollTo(0,0)};
  document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(ganti):ganti();
