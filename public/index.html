@@ -85,7 +85,14 @@ nav{view-transition-name:menu}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
 }
 .sheet h3{font-size:18px;padding:16px 0 12px;border-bottom:1px solid var(--off);color:var(--gold)}#list>p{margin:0 20px}
-</style></head><body><main id="app"></main>
+#cetak{display:none}
+@media print{
+#app{display:none}#cetak{display:block}body{background:#fff;color:#000;max-width:none;padding:0;font-size:12px}
+#cetak h1{font-size:20px;margin:0;letter-spacing:0}#cetak p{margin:6px 0}
+#cetak article{display:flex;gap:12px;padding:10px 0;border-top:1px solid #999;break-inside:avoid}
+#cetak img,#cetak .kosong{width:180px;height:135px;object-fit:cover;flex:none}#cetak .kosong{border:1px solid #999;display:grid;place-items:center}
+}
+</style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -105,7 +112,7 @@ async function masuk(e){e.preventDefault();const b=e.submitter;b.disabled=true;
 const key=r=>r.tgl.split('/').reverse().join('')+r.jam;
 const date=r=>{const[d,m,y]=r.tgl.split('/');return new Date(y,m-1,d)};
 const sort=a=>a.sort((a,b)=>key(b).localeCompare(key(a)));
-async function load(){const j=await api();me=j.me;localStorage.me=JSON.stringify(me);all=sort(j.data);try{localStorage.cache=JSON.stringify(all)}catch(e){}}
+async function load(){const j=await api();me=j.me;localStorage.me=JSON.stringify(me);localStorage.halte=JSON.stringify(j.halte||[]);all=sort(j.data);try{localStorage.cache=JSON.stringify(all)}catch(e){}}
 async function init(){
  if(!me||!localStorage.sesi)return loginForm();
  try{all=JSON.parse(localStorage.cache||'[]')}catch(e){}
@@ -136,12 +143,25 @@ function bagikan(){
 }
 function group(a,f){const g={};a.forEach(r=>(g[f(r)||'-']=g[f(r)||'-']||[]).push(r));return Object.entries(g)}
 const bulanDari=r=>r.tgl.slice(3);
+const namaBulan=m=>{const[b,t]=m.split('/');return new Date(t,b-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})};
 const terpilih=()=>all.filter(r=>!bulan||bulanDari(r)==bulan);
 const baris=(j,n)=>`<div class="row"><div>${esc(j)}</div><b style="margin-left:auto">${n}</b></div>`;
 function rekap(){
  if(!admin())return `<div class="pad"><h2>Rekap harian</h2></div>`+(group(all,r=>r.tgl).map(([t,a])=>`<div class="sheet"><div class="row"><b>${esc(t)}</b><span style="margin-left:auto">${a.length} laporan</span></div>${a.map(item).join('')}</div>`).join('')||'<p class="pad">Belum ada laporan. Tekan + untuk mengisi.</p>');
  const d=terpilih();
- return `<div class="pad"><h2>Rekap</h2><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${group(all,bulanDari).map(([m])=>`<option ${m==bulan?'selected':''}>${esc(m)}</option>`).join('')}</select><p style="margin-top:16px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button></p></div>`+[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join('');
+ return `<div class="pad"><h2>Rekap</h2><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${group(all,bulanDari).map(([m])=>`<option value="${esc(m)}" ${m==bulan?'selected':''}>${esc(namaBulan(m))}</option>`).join('')}</select><p style="margin-top:16px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button> <button class="act" onclick="cetak(this)">Cetak PDF + foto</button></p></div>`+[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join('');
+}
+async function cetak(tbl){
+ const d=[...terpilih()].reverse();
+ if(!bulan||!d.length)return alert('Pilih bulan dulu.');
+ if(d.length>100&&!confirm(d.length+' laporan, prosesnya bisa lama. Lanjut?'))return;
+ tbl.disabled=true;let gagal=0,html=`<h1>Laporan Lapangan ${esc(namaBulan(bulan))}</h1><p>Total ${d.length} laporan</p>`;
+ for(let i=0;i<d.length;i++){const r=d[i];tbl.textContent=`Menyiapkan ${i+1}/${d.length}`;let f='';
+  if(/^https:/.test(r.foto))try{f=(await api({action:'foto',id:r.id})).foto}catch(e){gagal++}
+  if(!me)return;
+  html+=`<article>${f?`<img src="${f}" alt="">`:'<div class="kosong">Tanpa foto</div>'}<div><b>${i+1}. ${esc(r.lokasi)}</b><br>${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>Petugas: ${esc(r.nama)}<p>${esc(r.kerja)}</p></div></article>`}
+ const el=$('#cetak');el.innerHTML=html;await Promise.all([...el.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));
+ render();if(gagal)alert(gagal+' foto gagal diambil.');print();
 }
 async function excel(){
  try{
@@ -193,13 +213,14 @@ function go(t){
 let foto='',gps='',newId='';
 function isiLaporan(){
  foto=gps='';newId='LAP-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ let baku=[];try{baku=JSON.parse(localStorage.halte||'[]')}catch(e){}
  const halte=[...new Set(all.map(r=>r.lokasi).filter(Boolean))];
  app.innerHTML=`<form class="pad" onsubmit="save(event)"><div class="top"><h2>Input laporan</h2><button type="button" class="act" onclick="render()">Batal</button></div>
  <label for="a">Nama</label><input id="a" class="f" readonly value="${esc(me.nama)}">
  <label for="s">Shift</label><select id="s" class="f" required><option value="">Pilih shift</option><option>PAGI</option><option>SIANG</option></select>
  <label for="t">Tanggal</label><input id="t" class="f" type="datetime-local" required value="${d.toISOString().slice(0,16)}">
  <label>Lokasi</label><input id="g" class="f" readonly placeholder="Mencari GPS"><div id="map"></div><button type="button" class="act" onclick="locate()">Ambil ulang lokasi</button>
- <label for="h">Nama halte/titik</label><input id="h" class="f" list="hl" required><datalist id="hl">${halte.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label for="h">Nama halte/titik</label>${baku.length?`<select id="h" class="f" required><option value="">Pilih halte</option>${baku.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:`<input id="h" class="f" list="hl" required><datalist id="hl">${halte.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
  <label for="k">Deskripsi pekerjaan</label><textarea id="k" class="f" rows="3" required></textarea>
  <label for="p">Foto dokumentasi (wajib)</label><input id="p" class="f" type="file" accept="image/*" capture="environment" onchange="photo(this.files[0])"><img id="prev" hidden alt="Pratinjau foto"><button class="act gold wide">Simpan laporan</button></form>`;
  scrollTo(0,0);locate();
