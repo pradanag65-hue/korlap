@@ -1,0 +1,133 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Laporan Lapangan</title><meta name="theme-color" content="#0A3A2C"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A3A2C;--card:#16503F;--ink:#F1ECD9;--soft:#A9C2B6;--gold:#F0C355;--off:#3F6B5C}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:16px Figtree,system-ui,sans-serif;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 0 110px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+.pad{padding:16px 22px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:var(--card);border-radius:99px;padding:4px 14px 4px 4px;display:flex;gap:8px;align-items:center;font-size:13px}
+.pill b,.av,.fab,.gold{background:var(--gold);color:var(--bg)}.pill b,.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+h1{font-size:112px;font-weight:900;line-height:1;margin-top:18px;letter-spacing:-3px}h2{font-weight:400;font-size:28px}
+.dots{display:grid;grid-template:repeat(3,9px)/repeat(19,1fr);grid-auto-flow:column;gap:8px 0;margin-top:22px;justify-items:center}.dots i{width:9px;height:9px;border-radius:50%;background:var(--off)}.dots i.on{background:var(--gold)}
+.ends{display:flex;justify-content:space-between;color:var(--soft);font-size:12px;margin-top:8px}
+.sheet{background:var(--card);border-radius:28px;padding:6px 20px;margin:8px 6px}
+.row{display:flex;gap:14px;align-items:center;padding:16px 0;width:100%;text-align:left}.row+.row{border-top:1px solid var(--off)}
+.ring{width:60px;height:60px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) var(--p),var(--off) 0)}.ring span{width:52px;height:52px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px}
+.row small,.muted{color:var(--soft);display:block;font-size:14px}.row img{width:64px;height:64px;border-radius:12px;object-fit:cover;margin-left:auto}
+nav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;max-width:450px;margin:auto;padding:0 12px;display:flex;gap:12px}
+nav div{flex:1;display:flex;background:#24604Ee8;backdrop-filter:blur(10px);border-radius:99px;padding:6px}nav div button{flex:1;padding:14px 0;border-radius:99px;font-size:13px}nav .on{background:var(--bg);color:var(--gold)}
+.fab{width:64px;height:64px;border-radius:50%;font-size:34px}
+label{display:block;color:var(--soft);font-size:14px;margin:16px 0 6px}
+.f{width:100%;background:var(--card);border:1px solid var(--off);border-radius:14px;padding:13px;min-height:50px;color-scheme:dark}
+iframe{width:100%;height:220px;border:0;border-radius:14px;margin-top:8px}
+.act{padding:10px 20px;border-radius:99px;border:1px solid var(--gold);color:var(--gold);font-weight:600}.gold.act{color:var(--bg)}
+#prev{max-width:100%;border-radius:14px;margin-top:8px}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style></head><body><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let all=[],tab='home',q='',inst,busy=false,bulan='',me=JSON.parse(localStorage.me||'null');
+const admin=()=>me&&me.role=='admin';
+async function api(body){
+ const r=await fetch('/api/laporan',{method:body?'POST':'GET',headers:{authorization:localStorage.sesi||'','content-type':'application/json'},body:body&&JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));
+ if(r.status==401&&!(body&&body.action=='login'))keluar();
+ if(!r.ok||!j.ok)throw Error(j.error||'Server tidak merespons');return j;
+}
+function keluar(){['sesi','me','cache','pin','nama'].forEach(k=>localStorage.removeItem(k));me=null;all=[];tab='home';q='';bulan='';loginForm()}
+function loginForm(){app.innerHTML=`<form class="pad" onsubmit="masuk(event)"><h2 style="margin:60px 0 8px">Laporan Lapangan</h2><label for="u">Nama</label><input id="u" class="f" required autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" class="f" type="password" autocomplete="current-password"><p style="margin-top:22px"><button class="act gold">Masuk</button></p></form>`}
+async function masuk(e){e.preventDefault();const b=e.submitter;b.disabled=true;
+ try{const j=await api({action:'login',user:$('#u').value.trim(),pass:$('#pw').value});localStorage.sesi=j.session;me=j.me;localStorage.me=JSON.stringify(me);init()}catch(x){b.disabled=false;alert(x.message)}
+}
+const key=r=>r.tgl.split('/').reverse().join('')+r.jam;
+const date=r=>{const[d,m,y]=r.tgl.split('/');return new Date(y,m-1,d)};
+const sort=a=>a.sort((a,b)=>key(b).localeCompare(key(a)));
+async function load(){const j=await api();me=j.me;localStorage.me=JSON.stringify(me);all=sort(j.data);try{localStorage.cache=JSON.stringify(all)}catch(e){}}
+async function init(){
+ if(!me||!localStorage.sesi)return loginForm();
+ try{all=JSON.parse(localStorage.cache||'[]')}catch(e){}
+ render();
+ try{await load();if(!$('form'))render()}catch(e){if(me)alert('Gagal ambil data: '+e.message)}
+}
+function group(a,f){const g={};a.forEach(r=>(g[f(r)||'-']=g[f(r)||'-']||[]).push(r));return Object.entries(g)}
+const bulanDari=r=>r.tgl.slice(3);
+const terpilih=()=>all.filter(r=>!bulan||bulanDari(r)==bulan);
+const baris=(j,n)=>`<div class="row"><div>${esc(j)}</div><b style="margin-left:auto">${n}</b></div>`;
+function rekap(){
+ if(!admin())return `<div class="pad"><h2>Rekap harian</h2></div>`+(group(all,r=>r.tgl).map(([t,a])=>`<div class="sheet"><div class="row"><b>${esc(t)}</b><span style="margin-left:auto">${a.length} laporan</span></div>${a.map(item).join('')}</div>`).join('')||'<p class="pad">Belum ada laporan. Tekan + untuk mengisi.</p>');
+ const d=terpilih();
+ return `<div class="pad"><h2>Rekap</h2><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${group(all,bulanDari).map(([m])=>`<option ${m==bulan?'selected':''}>${esc(m)}</option>`).join('')}</select><p style="margin-top:16px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button></p></div>`+[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join('');
+}
+async function excel(){
+ try{
+  if(!window.XLSX)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=y;s.onerror=()=>n(s.remove());document.head.append(s)});
+  const d=terpilih(),wb=XLSX.utils.book_new();
+  const add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),n);
+  add('Laporan',[['ID','Nama','Shift','Tanggal','Jam','GPS','Halte/Titik','Deskripsi','Foto'],...d.map(r=>['id','nama','shift','tgl','jam','gps','lokasi','kerja','foto'].map(k=>r[k]||''))]);
+  add('Rekap Petugas',[['Nama','Jumlah'],...group(d,r=>r.nama).map(([k,a])=>[k,a.length])]);
+  add('Rekap Halte',[['Halte/Titik','Jumlah'],...group(d,r=>r.lokasi).map(([k,a])=>[k,a.length])]);
+  add('Rekap Harian',[['Tanggal','Jumlah'],...group(d,r=>r.tgl).map(([k,a])=>[k,a.length])]);
+  XLSX.writeFile(wb,`rekap-laporan-${bulan.replace('/','-')||'semua'}.xlsx`);
+ }catch(e){alert('Ekspor gagal. Cek internet lalu coba lagi.')}
+}
+const item=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(r.lokasi||'Tanpa lokasi')}</b><small>${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}</small><small>${esc(r.kerja).slice(0,70)}</small></div></button>`;
+function render(){
+ const now=new Date(),h=now.getHours(),nama=me.nama||me.user;
+ let html='';
+ if(tab=='home'){
+  const end=all.length?date(all[0]):now,days=new Set(all.map(r=>date(r).toDateString()));
+  const dots=[...Array(57)].map((_,i)=>{const d=new Date(end);d.setDate(d.getDate()-56+i);return d});
+  const mon=d=>d.toLocaleDateString('id',{month:'short'});
+  const n={};all.forEach(r=>r.lokasi&&(n[r.lokasi]=(n[r.lokasi]||0)+1));
+  html=`<div class="pad"><div class="top"><div class="top"><span class="av">${esc(nama[0])}</span>${h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam'}, ${esc(nama)}</div><span class="pill"><b>${now.getDate()}</b>${mon(now)}</span></div>
+  <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
+  <div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
+ }else if(tab=='list'){
+  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div class="sheet" id="list"></div>`;
+ }else if(tab=='rekap'){
+  html=rekap();
+ }else{
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0">${esc(me.nama)}<span class="muted">${admin()?'Admin':'Korlap'}</span></p><button class="act gold" onclick="keluar()">Keluar</button>${inst?'<label>Aplikasi</label><button class="act" onclick="inst.prompt()">Install di HP ini</button>':''}</div>`;
+ }
+ const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')">${l}</button>`;
+ app.innerHTML=html+`<nav><div>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="form()">+</button></nav>`;
+ if(tab=='list')filter();
+}
+function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.shift].join(' ').toLowerCase().includes(s)).map(item).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
+function go(t){tab=t;render();scrollTo(0,0)}
+let foto='',gps='',newId='';
+function form(){
+ foto=gps='';newId='LAP-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ const halte=[...new Set(all.map(r=>r.lokasi).filter(Boolean))];
+ app.innerHTML=`<form class="pad" onsubmit="save(event)"><div class="top"><button type="button" class="act" onclick="render()">Batal</button><b>Input laporan</b><button class="act gold">Simpan</button></div>
+ <label for="a">Nama</label><input id="a" class="f" readonly value="${esc(me.nama)}">
+ <label for="s">Shift</label><select id="s" class="f" required><option value="">Pilih shift</option><option>PAGI</option><option>SIANG</option></select>
+ <label for="t">Tanggal</label><input id="t" class="f" type="datetime-local" required value="${d.toISOString().slice(0,16)}">
+ <label>Lokasi</label><input id="g" class="f" readonly placeholder="Mencari GPS"><div id="map"></div><button type="button" class="act" onclick="locate()">Ambil ulang lokasi</button>
+ <label for="h">Nama halte/titik</label><input id="h" class="f" list="hl" required><datalist id="hl">${halte.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label for="k">Deskripsi pekerjaan</label><textarea id="k" class="f" rows="3" required></textarea>
+ <label for="p">Foto dokumentasi (wajib)</label><input id="p" class="f" type="file" accept="image/*" capture="environment" onchange="photo(this.files[0])"><img id="prev" hidden alt="Pratinjau foto"></form>`;
+ scrollTo(0,0);locate();
+}
+function locate(){
+ const fail=()=>{if($('#g'))$('#g').placeholder='Lokasi gagal. Izinkan GPS lalu ambil ulang'};
+ if(!navigator.geolocation)return fail();
+ navigator.geolocation.getCurrentPosition(({coords:c})=>{if(!$('#g'))return;const a=c.latitude,o=c.longitude;gps=a.toFixed(6)+','+o.toFixed(6);$('#g').value=gps;
+ $('#map').innerHTML=`<iframe title="Peta lokasi" src="https://maps.google.com/maps?q=${gps}&z=17&output=embed"></iframe>`},fail,{enableHighAccuracy:true,timeout:15000});
+}
+async function photo(f){if(!f)return;try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.75);$('#prev').src=foto;$('#prev').hidden=false}catch(e){alert('Foto tidak bisa dibaca. Pilih foto lain.')}}
+async function save(e){
+ e.preventDefault();if(!foto)return alert('Foto dokumentasi belum diisi.');
+ const[d,j]=$('#t').value.split('T');
+ if(busy)return;busy=true;
+ try{await api({action:'add',data:{id:newId,shift:$('#s').value,tgl:d.split('-').reverse().join('/'),jam:j,gps,lokasi:$('#h').value.trim(),kerja:$('#k').value.trim(),foto}})}catch(x){busy=false;return alert('Gagal menyimpan: '+x.message+'. Coba tekan Simpan lagi.')}
+ busy=false;tab='list';q='';render();load().then(render).catch(()=>alert('Tersimpan, tapi daftar belum bisa diperbarui.'));
+}
+function detail(id){const r=all.find(x=>x.id==id);
+ app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p><p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
+async function del(id){if(!confirm('Hapus laporan ini?'))return;try{await api({action:'delete',id});await load();render()}catch(e){alert('Gagal menghapus: '+e.message)}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&db)render()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+init();
+</script></body></html>
