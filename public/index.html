@@ -42,6 +42,19 @@ nav div{border-radius:20px 20px 0 0;background:#0F4636;border-top:1px solid var(
 nav div button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:12px;border-radius:14px}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fab{position:absolute;right:20px;bottom:calc(100% + 16px);width:60px;height:60px;box-shadow:0 6px 16px #0006}
+/* gerak */
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+button,.act{transition:transform .15s,background-color .2s,color .2s}button:active,.act:active{transform:scale(.96)}
+.f{transition:border-color .2s}.f:focus{border-color:var(--gold)}
+@media (prefers-reduced-motion:no-preference){
+.in .sheet,form{animation:naik .45s cubic-bezier(.2,.8,.2,1) backwards}
+.in .sheet+.pad+.sheet{animation-delay:.08s}
+.in .dots i{animation:titik .35s backwards;animation-delay:calc(var(--i)*22ms)}
+.in .ring{animation:isi .9s .2s cubic-bezier(.2,.8,.2,1) backwards}
+}
+@keyframes naik{from{opacity:0;transform:translateY(14px)}}
+@keyframes titik{from{opacity:0;transform:scale(.3)}}
+@keyframes isi{from{--p:0%}}
 </style></head><body><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -100,7 +113,7 @@ function render(){
   const mon=d=>d.toLocaleDateString('id',{month:'short'});
   const n={};all.forEach(r=>r.lokasi&&(n[r.lokasi]=(n[r.lokasi]||0)+1));
   html=`<div class="pad"><div class="top"><div class="top"><span class="av">${esc(nama[0])}</span>${h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam'}, ${esc(nama)}</div><span class="pill"><b>${now.getDate()}</b>${mon(now)}</span></div>
-  <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
+  <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
   <div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
  }else if(tab=='list'){
   html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div class="sheet" id="list"></div>`;
@@ -111,9 +124,13 @@ function render(){
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
+ const tanda=tab+all.length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
  app.innerHTML=html+`<nav><div>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
+ if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
 }
+let terakhir;
+function hitung(n){const el=$('h1'),t0=performance.now();const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
 function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.shift].join(' ').toLowerCase().includes(s)).map(item).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
 function go(t){tab=t;render();scrollTo(0,0)}
 let foto='',gps='',newId='';
