@@ -55,6 +55,19 @@ button,.act{transition:transform .15s,background-color .2s,color .2s}button:acti
 @keyframes naik{from{opacity:0;transform:translateY(14px)}}
 @keyframes titik{from{opacity:0;transform:scale(.3)}}
 @keyframes isi{from{--p:0%}}
+/* urutan teks dan efek tekan */
+@media (prefers-reduced-motion:no-preference){
+.in .pad>.top,.in .pad>h2:first-child{animation:naik .45s backwards}
+.in h1,.in h1+h2{animation:naik .45s .5s backwards}
+.in .dots i{animation-delay:calc(.5s + var(--i)*22ms)}
+.in .ends{animation:naik .45s .9s backwards}
+.in .sheet,.in .sheet+.pad+.sheet{animation-delay:.5s}
+.in .pad:has(h1)+.sheet{animation-delay:1s}
+.in .ring{animation-delay:1.1s}
+}
+.act,.fab{box-shadow:0 4px 0 #0006}
+.act:active,.fab:active{transform:translateY(4px) scale(.96);box-shadow:0 0 0 #0006;transition:none}
+.row:active,nav div button:active{transform:scale(.95);background:#0004;transition:none}
 </style></head><body><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -80,7 +93,7 @@ async function init(){
  if(!me||!localStorage.sesi)return loginForm();
  try{all=JSON.parse(localStorage.cache||'[]')}catch(e){}
  render();
- try{await load();if(!$('form'))render()}catch(e){if(me)alert('Gagal ambil data: '+e.message)}
+ try{const lama=JSON.stringify(all);await load();if(!$('form')&&JSON.stringify(all)!==lama)render()}catch(e){if(me)alert('Gagal ambil data: '+e.message)}
 }
 function group(a,f){const g={};a.forEach(r=>(g[f(r)||'-']=g[f(r)||'-']||[]).push(r));return Object.entries(g)}
 const bulanDari=r=>r.tgl.slice(3);
@@ -130,7 +143,7 @@ function render(){
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
 }
 let terakhir;
-function hitung(n){const el=$('h1'),t0=performance.now();const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
+function hitung(n){const el=$('h1'),t0=performance.now()+500;const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
 function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.shift].join(' ').toLowerCase().includes(s)).map(item).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
 function go(t){tab=t;render();scrollTo(0,0)}
 let foto='',gps='',newId='';
@@ -164,6 +177,7 @@ async function save(e){
 function detail(id){const r=all.find(x=>x.id==id);
  app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p><p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
 async function del(id){if(!confirm('Hapus laporan ini?'))return;try{await api({action:'delete',id});await load();render()}catch(e){alert('Gagal menghapus: '+e.message)}}
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.act')&&navigator.vibrate)navigator.vibrate(12)});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&db)render()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 init();
