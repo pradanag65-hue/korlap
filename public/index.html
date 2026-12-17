@@ -56,6 +56,7 @@ button,.act{transition:transform .15s,background-color .2s,color .2s}button:acti
 @keyframes titik{from{opacity:0;transform:scale(.3)}}
 @keyframes isi{from{--p:0%}}
 /* urutan teks dan efek tekan */
+.pad>h2+.f{margin-top:14px}
 @media (prefers-reduced-motion:no-preference){
 .in .pad>.top,.in .pad>h2:first-child{animation:naik .45s backwards}
 .in h1,.in h1+h2{animation:naik .45s .5s backwards}
@@ -68,6 +69,21 @@ button,.act{transition:transform .15s,background-color .2s,color .2s}button:acti
 .act,.fab{box-shadow:0 4px 0 #0006}
 .act:active,.fab:active{transform:translateY(4px) scale(.96);box-shadow:0 0 0 #0006;transition:none}
 .row:active,nav div button:active{transform:scale(.95);background:#0004;transition:none}
+/* gerak lebih halus */
+:root{--halus:cubic-bezier(.22,1,.36,1);--pegas:cubic-bezier(.34,1.56,.64,1)}
+button,.act,.row,.fab,nav div button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;transition:transform .45s var(--pegas),box-shadow .3s var(--halus),background-color .3s var(--halus),color .3s var(--halus)}
+.act:active,.fab:active{transform:translateY(3px) scale(.96);box-shadow:0 1px 0 #0006;transition:transform .09s ease-out,box-shadow .09s ease-out}
+.row:active,nav div button:active{transform:scale(.96);background:#0003;transition:transform .09s ease-out,background-color .09s}
+.f{transition:border-color .3s var(--halus),box-shadow .3s var(--halus)}.f:focus{box-shadow:0 0 0 3px #F0C35533}
+@media (prefers-reduced-motion:no-preference){
+.in .sheet,.in h1,.in h1+h2,.in .pad>.top,.in .pad>h2:first-child,.in .ends,form{animation-duration:.7s;animation-timing-function:var(--halus)}
+.in .dots i{animation-duration:.5s;animation-timing-function:var(--pegas)}
+.in .ring{animation-duration:1.2s;animation-timing-function:var(--halus)}
+nav div button.on{view-transition-name:aktif}
+nav{view-transition-name:menu}
+::view-transition-group(*){animation-duration:.4s;animation-timing-function:var(--halus)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+}
 </style></head><body><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -166,8 +182,12 @@ function render(){
 }
 let terakhir;
 function hitung(n){const el=$('h1'),t0=performance.now()+500;const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
-function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.shift].join(' ').toLowerCase().includes(s)).map(item).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
-function go(t){tab=t;render();scrollTo(0,0)}
+const itemRiwayat=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><small>${esc(r.tgl)}</small><b>${esc(r.lokasi||'Tanpa lokasi')}</b><small>${esc(r.kerja)}</small></div></button>`;
+function filter(){const s=q.toLowerCase();$('#list').innerHTML=all.filter(r=>[r.lokasi,r.tgl,r.kerja].join(' ').toLowerCase().includes(s)).map(itemRiwayat).join('')||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
+function go(t){
+ const ganti=()=>{tab=t;render();scrollTo(0,0)};
+ document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(ganti):ganti();
+}
 let foto='',gps='',newId='';
 function isiLaporan(){
  foto=gps='';newId='LAP-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
