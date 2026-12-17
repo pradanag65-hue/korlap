@@ -1,5 +1,5 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Laporan Lapangan</title><meta name="theme-color" content="#0A3A2C"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Laporan Korlap</title><meta name="theme-color" content="#0A3A2C"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="korlap-apple.png"><link rel="icon" href="korlap-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0A3A2C;--card:#16503F;--ink:#F1ECD9;--soft:#A9C2B6;--gold:#F0C355;--off:#3F6B5C}
@@ -92,6 +92,24 @@ nav{view-transition-name:menu}
 #cetak article{display:flex;gap:12px;padding:10px 0;border-top:1px solid #999;break-inside:avoid}
 #cetak img,#cetak .kosong{width:180px;height:135px;object-fit:cover;flex:none}#cetak .kosong{border:1px solid #999;display:grid;place-items:center}
 }
+/* menyesuaikan layar */
+form[onsubmit^="masuk"]{max-width:420px;margin:auto}
+@media (max-width:359px){
+body{font-size:14px}.pad{padding:18px 14px 8px}.sheet{margin:10px 10px;padding:4px 14px}h1{font-size:64px}h2{font-size:20px}
+.dots i{width:6px;height:6px}.row{gap:10px}.ring{width:44px;height:44px}.ring span{width:38px;height:38px;font-size:11px}
+.act{padding:10px 16px}nav div button{font-size:11px}
+}
+@media (min-width:760px){
+body{max-width:1120px;padding:16px 24px 40px 208px}
+nav{top:0;bottom:0;left:max(0px,calc(50% - 560px));right:auto;width:184px;margin:0;view-transition-name:menu}
+nav div{flex-direction:column;flex:none;height:100%;border-radius:0;border:0;border-right:1px solid var(--off);gap:6px;padding:24px 12px}
+nav div button{flex:none;flex-direction:row;gap:12px;padding:12px 14px;font-size:14px}
+.fab{position:fixed;bottom:32px;right:max(32px,calc(50% - 528px))}
+#app:has(.dots){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8px;align-items:start;grid-auto-rows:min-content}
+#app:has(.dots)>.pad{grid-column:1;grid-row:1/span 8}#app:has(.dots)>.sheet{grid-column:2}
+#list{columns:2;column-gap:0}#list .sheet{break-inside:avoid}
+form,#app:has(#prev)>.pad{max-width:640px;margin:auto}
+}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -105,7 +123,7 @@ async function api(body){
  if(!r.ok||!j.ok)throw Error(j.error||'Server tidak merespons');return j;
 }
 function keluar(){['sesi','me','cache','pin','nama'].forEach(k=>localStorage.removeItem(k));me=null;all=[];tab='home';q='';bulan='';loginForm()}
-function loginForm(){app.innerHTML=`<form class="pad" onsubmit="masuk(event)"><h2 style="margin:60px 0 8px">Laporan Lapangan</h2><label for="u">Nama</label><input id="u" class="f" required autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" class="f" type="password" autocomplete="current-password"><p style="margin-top:22px"><button class="act gold">Masuk</button></p></form>`}
+function loginForm(){app.innerHTML=`<form class="pad" onsubmit="masuk(event)"><img src="korlap-192.png" alt="" width="104" height="104" style="display:block;margin:40px auto 16px"><h2 style="text-align:center">Laporan Korlap</h2><label for="u">Nama</label><input id="u" class="f" required autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" class="f" type="password" autocomplete="current-password"><p style="margin-top:22px"><button class="act gold">Masuk</button></p></form>`}
 async function masuk(e){e.preventDefault();const b=e.submitter;b.disabled=true;
  try{const j=await api({action:'login',user:$('#u').value.trim(),pass:$('#pw').value});localStorage.sesi=j.session;me=j.me;localStorage.me=JSON.stringify(me);init()}catch(x){b.disabled=false;alert(x.message)}
 }
