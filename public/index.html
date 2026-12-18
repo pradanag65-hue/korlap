@@ -292,7 +292,7 @@ function render(){
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${inst?'<label>Aplikasi</label><div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':''}<label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
@@ -349,7 +349,7 @@ function detail(id){const r=all.find(x=>x.id==id);
  app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
 async function del(id){if(!confirm('Hapus laporan ini?'))return;try{await api({action:'delete',id});await load();render()}catch(e){alert('Gagal menghapus: '+e.message)}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.act')&&navigator.vibrate)navigator.vibrate(12)});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&db)render()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&me)render()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 init();
 </script></body></html>
