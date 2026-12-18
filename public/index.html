@@ -163,7 +163,7 @@ async function api(body){
  if(!r.ok||!j.ok)throw Error(j.error||'Server tidak merespons');return j;
 }
 function keluar(){['sesi','me','cache','pin','nama'].forEach(k=>localStorage.removeItem(k));me=null;all=[];tab='home';q='';bulan='';loginForm()}
-function loginForm(){app.innerHTML=`<form class="pad" onsubmit="masuk(event)"><img src="korlap-192.png" alt="" width="104" height="104" style="display:block;margin:40px auto 16px"><h2 style="text-align:center">Laporan Korlap</h2><label for="u">Nama</label><input id="u" class="f" required autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" class="f" type="password" autocomplete="current-password"><p style="margin-top:22px"><button class="act gold">Masuk</button></p></form>`}
+function loginForm(){app.innerHTML=`<form class="pad" onsubmit="masuk(event)"><h2 style="text-align:center;margin-top:64px">Laporan Korlap</h2><label for="u">Nama</label><input id="u" class="f" required autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" class="f" type="password" autocomplete="current-password"><p style="margin-top:22px"><button class="act gold">Masuk</button></p></form>`}
 async function masuk(e){e.preventDefault();const b=e.submitter;b.disabled=true;
  try{const j=await api({action:'login',user:$('#u').value.trim(),pass:$('#pw').value});localStorage.sesi=j.session;me=j.me;localStorage.me=JSON.stringify(me);init()}catch(x){b.disabled=false;alert(x.message)}
 }
@@ -221,6 +221,35 @@ async function cetak(tbl){
  const el=$('#cetak');el.innerHTML=html;await Promise.all([...el.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));
  render();if(gagal)alert(gagal+' foto gagal diambil.');print();
 }
+const halteDaftar=()=>{try{return JSON.parse(localStorage.halte||'[]')}catch(e){return[]}};
+let tunda=null;
+function halteHalaman(){
+ const l=halteDaftar();
+ return `<div class="pad"><div class="top"><h2>Daftar halte</h2><button class="act" onclick="tunda=null;go('me')">Kembali</button></div>
+ <label for="hb">Tambah satu halte</label><div style="display:flex;gap:10px"><input id="hb" class="f" placeholder="Nama halte" maxlength="80"><button class="act gold" onclick="halteTambah()">Tambah</button></div>
+ <label for="hf">Upload daftar halte (Excel atau CSV)</label><input id="hf" class="f" type="file" accept=".xlsx,.xls,.csv,.txt" onchange="halteFile(this.files[0])"><small class="muted" style="margin-top:6px">Satu halte per baris, di kolom pertama. Judul kolom boleh ada.</small>
+ ${tunda?`<div class="sheet" style="margin:16px 0"><div class="row"><div><b>${tunda.length} halte terbaca</b><small>${esc(tunda.slice(0,4).join(', '))}${tunda.length>4?', …':''}</small></div></div><div class="row"><button class="act gold" onclick="halteTerapkan(false)">Tambahkan ke daftar</button><button class="act" onclick="halteTerapkan(true)">Ganti semua</button></div></div>`:''}
+ <p class="muted" style="margin-top:20px">${l.length} halte</p></div><div class="sheet">${l.map((x,i)=>`<div class="row"><span>${esc(x)}</span><button class="act" style="margin-left:auto" onclick="halteHapus(${i})">Hapus</button></div>`).join('')||'<p class="row">Belum ada. Korlap masih mengetik halte secara bebas.</p>'}</div>`;
+}
+async function halteSimpan(list){
+ try{const j=await api({action:'halte_set',list});localStorage.halte=JSON.stringify(j.halte);tunda=null;render()}catch(e){alert('Gagal menyimpan daftar halte: '+e.message)}
+}
+function halteTambah(){const v=$('#hb').value.trim();if(!v)return;halteSimpan([...halteDaftar(),v])}
+function halteHapus(i){const l=halteDaftar();if(confirm('Hapus "'+l[i]+'" dari daftar?'))halteSimpan(l.filter((_,k)=>k!=i))}
+function halteTerapkan(ganti){if(ganti&&!confirm('Ganti seluruh daftar dengan '+tunda.length+' halte ini?'))return;halteSimpan(ganti?tunda:[...halteDaftar(),...tunda])}
+async function halteFile(f){
+ if(!f)return;let baris=[];
+ try{
+  if(/\.(xlsx|xls)$/i.test(f.name)){
+   if(!window.XLSX)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=y;s.onerror=()=>n(s.remove());document.head.append(s)});
+   const wb=XLSX.read(await f.arrayBuffer());baris=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}).map(r=>r[0]);
+  }else baris=(await f.text()).split(/\r?\n/).map(x=>x.split(/[,;\t]/)[0]);
+ }catch(e){return alert('File tidak bisa dibaca. Pakai Excel atau CSV.')}
+ let l=baris.map(x=>String(x??'').replace(/^["'\s\uFEFF]+|["'\s]+$/g,'')).filter(Boolean);
+ if(l.length&&/^(nama\s*)?halte(\/titik)?$/i.test(l[0]))l.shift();
+ if(!l.length)return alert('Tidak ada nama halte di kolom pertama.');
+ tunda=[...new Set(l)].slice(0,500);render();
+}
 async function excel(){
  try{
   if(!window.XLSX)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=y;s.onerror=()=>n(s.remove());document.head.append(s)});
@@ -249,13 +278,15 @@ function render(){
   html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
  }else if(tab=='rekap'){
   html=rekap();
+ }else if(tab=='halte'&&admin()){
+  html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0">${esc(me.nama)}<span class="muted">${admin()?'Admin':'Korlap'}</span></p><button class="act gold" onclick="keluar()">Keluar</button>${inst?'<label>Aplikasi</label><button class="act" onclick="inst.prompt()">Install di HP ini</button>':''}</div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0">${esc(me.nama)}<span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button><p></p>`:''}<button class="act gold" onclick="keluar()">Keluar</button>${inst?'<label>Aplikasi</label><button class="act" onclick="inst.prompt()">Install di HP ini</button>':''}</div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
- app.innerHTML=`<div class="brand atas"><img src="korlap-192.png" alt="" width="30" height="30"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><img src="korlap-192.png" alt="" width="30" height="30"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
+ app.innerHTML=`<div class="brand atas"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
 }
