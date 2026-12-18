@@ -173,6 +173,8 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 .bulan[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .sheet h3{font-size:16px;letter-spacing:.2px}
 @media (min-width:760px){#list{display:block!important;columns:auto!important}.bulan>summary{margin:0 10px;max-width:520px}.hari{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}.hari .sheet{margin:10px}}
+.panah{width:8px;height:8px;border:solid var(--gold);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 4px 0 6px;flex:none}
+.row .panah+*{margin:0}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -232,6 +234,14 @@ const adaFilter=()=>bulan||namaF||dari||sampai;
 const labelFilter=()=>[bulan&&namaBulan(bulan),namaF,(dari||sampai)&&`${dari?tglID(dari):'awal'} s/d ${sampai?tglID(sampai):'sekarang'}`].filter(Boolean).join(' · ')||'Semua data';
 const aturUlang=()=>{bulan=namaF=dari=sampai='';render()};
 const filterTgl=()=>`<div class="dua"><div><label for="d1">Dari tanggal</label><input id="d1" class="f" type="date" value="${dari}" max="${sampai}" onchange="dari=this.value;render()"></div><div><label for="d2">Sampai tanggal</label><input id="d2" class="f" type="date" value="${sampai}" min="${dari}" onchange="sampai=this.value;render()"></div></div>`;
+let rincian=null;
+const barisKlik=(f,k,n)=>`<button class="row" data-f="${f}" data-v="${esc(k)}" onclick="buka(this.dataset.f,this.dataset.v)"><div>${esc(k)}</div><b style="margin-left:auto">${n}</b><span class="panah" aria-hidden="true"></span></button>`;
+const buka=(f,v)=>{rincian={f,v};go('rinci')};
+const itemRinci=r=>{const f=rincian.f,judul=f=='lokasi'?r.nama:(r.lokasi||'Tanpa lokasi'),sub=f=='tgl'?`${r.nama} · ${r.jam}`:`${r.jam} · ${r.shift}`;return `<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(judul)}</b><small class="oleh">${esc(sub)}</small><small>${esc(r.kerja)}</small></div></button>`};
+function rinciHalaman(){
+ const f=rincian.f,d=terpilih().filter(r=>(r[f]||'-')==rincian.v),jenis={nama:'Petugas',lokasi:'Halte',tgl:'Tanggal'}[f];
+ return `<div class="pad"><div class="top"><h2>${esc(rincian.v)}</h2><button class="act" onclick="go('rekap')">Kembali</button></div><p class="muted" style="margin-top:8px">${jenis} · ${d.length} laporan${adaFilter()?' · '+esc(labelFilter()):''}</p></div>`+(group(d,r=>r.tgl).map(([t,y])=>`<div class="sheet"><h3>${esc(tglPanjang(y[0]))}</h3>${y.map(itemRinci).join('')}</div>`).join('')||'<p class="pad">Tidak ada laporan pada filter ini.</p>');
+}
 const baris=(j,n)=>`<div class="row"><div>${esc(j)}</div><b style="margin-left:auto">${n}</b></div>`;
 function rekap(){
  const d=terpilih(),ringkas=`<p class="muted" style="margin-top:16px">${d.length} laporan${adaFilter()?' · '+esc(labelFilter()):''}</p>`,reset=adaFilter()?'<button class="act" onclick="aturUlang()">Atur ulang filter</button>':'';
@@ -242,7 +252,7 @@ function rekap(){
  <div><label for="nm">Nama petugas</label><select id="nm" class="f" onchange="namaF=this.value;render()"><option value="">Semua petugas</option>${opsi(group(all,r=>r.nama).sort((x,y)=>x[0].localeCompare(y[0])),namaF,v=>v)}</select></div></div>
  ${filterTgl()}${ringkas}
  <div class="aksi" style="margin-top:12px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button><button class="act" onclick="cetak(this)">Cetak PDF + foto</button>${reset}</div></div>`+
- (d.length?[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join(''):'<p class="pad">Tidak ada laporan pada filter ini.</p>');
+ (d.length?[['Per petugas','nama'],['Per halte','lokasi'],['Per tanggal','tgl']].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,r=>r[f]).map(([k,a])=>barisKlik(f,k,a.length)).join('')}</div>`).join(''):'<p class="pad">Tidak ada laporan pada filter ini.</p>');
 }
 async function cetak(tbl){
  const d=[...terpilih()].reverse();
@@ -313,13 +323,15 @@ function render(){
   html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
  }else if(tab=='rekap'){
   html=rekap();
+ }else if(tab=='rinci'&&admin()&&rincian){
+  html=rinciHalaman();
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
   html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
- const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
+ const b=(t,l)=>`<button class="${(tab=='rinci'?'rekap':tab)==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
  app.innerHTML=`<div class="brand atas"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
