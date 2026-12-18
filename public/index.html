@@ -150,6 +150,17 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 #app:has(.dots){max-width:1180px}
 .fab{right:40px}
 }
+/* jarak aman antar tombol */
+.aksi{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.pad>.act,.pad>p>.act,#map+.act,#map~.act{margin-top:12px}
+.pad p+p{margin-top:12px}
+.muted{margin-top:2px}
+#map:empty{display:none}
+#map+.act{margin-bottom:4px}
+.row .act{flex:none}
+.row>div{min-width:0;overflow-wrap:anywhere}
+.top .act{flex:none}
+.top h2{min-width:0}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -207,7 +218,7 @@ const baris=(j,n)=>`<div class="row"><div>${esc(j)}</div><b style="margin-left:a
 function rekap(){
  if(!admin())return `<div class="pad"><h2>Rekap harian</h2></div>`+(group(all,r=>r.tgl).map(([t,a])=>`<div class="sheet"><div class="row"><b>${esc(t)}</b><span style="margin-left:auto">${a.length} laporan</span></div>${a.map(item).join('')}</div>`).join('')||'<p class="pad">Belum ada laporan. Tekan + untuk mengisi.</p>');
  const d=terpilih();
- return `<div class="pad"><h2>Rekap</h2><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${group(all,bulanDari).map(([m])=>`<option value="${esc(m)}" ${m==bulan?'selected':''}>${esc(namaBulan(m))}</option>`).join('')}</select><p style="margin-top:16px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button> <button class="act" onclick="cetak(this)">Cetak PDF + foto</button></p></div>`+[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join('');
+ return `<div class="pad"><h2>Rekap</h2><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${group(all,bulanDari).map(([m])=>`<option value="${esc(m)}" ${m==bulan?'selected':''}>${esc(namaBulan(m))}</option>`).join('')}</select><div class="aksi" style="margin-top:20px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button><button class="act" onclick="cetak(this)">Cetak PDF + foto</button></div></div>`+[['Per petugas',r=>r.nama],['Per halte',r=>r.lokasi],['Per tanggal',r=>r.tgl]].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,f).map(([k,a])=>baris(k,a.length)).join('')}</div>`).join('');
 }
 async function cetak(tbl){
  const d=[...terpilih()].reverse();
@@ -228,7 +239,7 @@ function halteHalaman(){
  return `<div class="pad"><div class="top"><h2>Daftar halte</h2><button class="act" onclick="tunda=null;go('me')">Kembali</button></div>
  <label for="hb">Tambah satu halte</label><div style="display:flex;gap:10px"><input id="hb" class="f" placeholder="Nama halte" maxlength="80"><button class="act gold" onclick="halteTambah()">Tambah</button></div>
  <label for="hf">Upload daftar halte (Excel atau CSV)</label><input id="hf" class="f" type="file" accept=".xlsx,.xls,.csv,.txt" onchange="halteFile(this.files[0])"><small class="muted" style="margin-top:6px">Satu halte per baris, di kolom pertama. Judul kolom boleh ada.</small>
- ${tunda?`<div class="sheet" style="margin:16px 0"><div class="row"><div><b>${tunda.length} halte terbaca</b><small>${esc(tunda.slice(0,4).join(', '))}${tunda.length>4?', …':''}</small></div></div><div class="row"><button class="act gold" onclick="halteTerapkan(false)">Tambahkan ke daftar</button><button class="act" onclick="halteTerapkan(true)">Ganti semua</button></div></div>`:''}
+ ${tunda?`<div class="sheet" style="margin:16px 0"><div class="row"><div><b>${tunda.length} halte terbaca</b><small>${esc(tunda.slice(0,4).join(', '))}${tunda.length>4?', …':''}</small></div></div><div class="row"><div class="aksi"><button class="act gold" onclick="halteTerapkan(false)">Tambahkan ke daftar</button><button class="act" onclick="halteTerapkan(true)">Ganti semua</button></div></div></div>`:''}
  <p class="muted" style="margin-top:20px">${l.length} halte</p></div><div class="sheet">${l.map((x,i)=>`<div class="row"><span>${esc(x)}</span><button class="act" style="margin-left:auto" onclick="halteHapus(${i})">Hapus</button></div>`).join('')||'<p class="row">Belum ada. Korlap masih mengetik halte secara bebas.</p>'}</div>`;
 }
 async function halteSimpan(list){
@@ -281,7 +292,7 @@ function render(){
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0">${esc(me.nama)}<span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button><p></p>`:''}<button class="act gold" onclick="keluar()">Keluar</button>${inst?'<label>Aplikasi</label><button class="act" onclick="inst.prompt()">Install di HP ini</button>':''}</div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${inst?'<label>Aplikasi</label><div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':''}<label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
