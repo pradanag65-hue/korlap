@@ -175,6 +175,12 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 @media (min-width:760px){#list{display:block!important;columns:auto!important}.bulan>summary{margin:0 10px;max-width:520px}.hari{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}.hari .sheet{margin:10px}}
 .panah{width:8px;height:8px;border:solid var(--gold);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 4px 0 6px;flex:none}
 .row .panah+*{margin:0}
+.seksi{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:0;padding-top:20px}.seksi .muted{font-size:12px}
+.padat .row{padding:12px 0}.padat .row b{font-size:15px;font-weight:600}
+.isi{flex:1;min-width:0}.isi>span{display:block;font-size:14px}
+.bar{display:block;height:4px;border-radius:4px;background:#00000033;margin-top:8px;position:relative;overflow:hidden}
+.bar::after{content:"";position:absolute;inset:0;width:var(--w);background:linear-gradient(90deg,#c99a2e,var(--gold));border-radius:inherit}
+.lihat{display:block;width:100%;padding:14px 0 12px;border-top:1px solid var(--off);color:var(--gold);font-weight:600;font-size:14px}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -235,7 +241,14 @@ const labelFilter=()=>[bulan&&namaBulan(bulan),namaF,(dari||sampai)&&`${dari?tgl
 const aturUlang=()=>{bulan=namaF=dari=sampai='';render()};
 const filterTgl=()=>`<div class="dua"><div><label for="d1">Dari tanggal</label><input id="d1" class="f" type="date" value="${dari}" max="${sampai}" onchange="dari=this.value;render()"></div><div><label for="d2">Sampai tanggal</label><input id="d2" class="f" type="date" value="${sampai}" min="${dari}" onchange="sampai=this.value;render()"></div></div>`;
 let rincian=null;
-const barisKlik=(f,k,n)=>`<button class="row" data-f="${f}" data-v="${esc(k)}" onclick="buka(this.dataset.f,this.dataset.v)"><div>${esc(k)}</div><b style="margin-left:auto">${n}</b><span class="panah" aria-hidden="true"></span></button>`;
+const labelTgl=k=>{const[d,m,y]=k.split('/');if(!y)return k;const t=new Date(y,m-1,d);return HARI[t.getDay()].slice(0,3)+', '+t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})};
+const barisKlik=(f,k,n,max)=>`<button class="row" data-f="${f}" data-v="${esc(k)}" onclick="buka(this.dataset.f,this.dataset.v)"><div class="isi"><span>${esc(f=='tgl'?labelTgl(k):k)}</span><i class="bar" style="--w:${Math.max(4,n/max*100)}%"></i></div><b>${n}</b><span class="panah" aria-hidden="true"></span></button>`;
+let lengkap=new Set();
+const toggleLengkap=f=>{lengkap.has(f)?lengkap.delete(f):lengkap.add(f);render()};
+const seksi=(j,f,d)=>{
+ const g=group(d,r=>r[f]).sort((x,y)=>y[1].length-x[1].length||(f=='tgl'?kunci(y[1][0]).localeCompare(kunci(x[1][0])):x[0].localeCompare(y[0])));
+ const max=g.length?g[0][1].length:1,semua=lengkap.has(f),lihat=semua?g:g.slice(0,5);
+ return `<div class="pad seksi"><b>${j}</b><span class="muted">${g.length} item</span></div><div class="sheet padat">${lihat.map(([k,x])=>barisKlik(f,k,x.length,max)).join('')}${g.length>5?`<button class="lihat" onclick="toggleLengkap('${f}')">${semua?'Ringkas':'Lihat semua ('+g.length+')'}</button>`:''}</div>`};
 const buka=(f,v)=>{rincian={f,v};go('rinci')};
 const itemRinci=r=>{const f=rincian.f,judul=f=='lokasi'?r.nama:(r.lokasi||'Tanpa lokasi'),sub=f=='tgl'?`${r.nama} · ${r.jam}`:`${r.jam} · ${r.shift}`;return `<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(judul)}</b><small class="oleh">${esc(sub)}</small><small>${esc(r.kerja)}</small></div></button>`};
 function rinciHalaman(){
@@ -252,7 +265,7 @@ function rekap(){
  <div><label for="nm">Nama petugas</label><select id="nm" class="f" onchange="namaF=this.value;render()"><option value="">Semua petugas</option>${opsi(group(all,r=>r.nama).sort((x,y)=>x[0].localeCompare(y[0])),namaF,v=>v)}</select></div></div>
  ${filterTgl()}${ringkas}
  <div class="aksi" style="margin-top:12px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button><button class="act" onclick="cetak(this)">Cetak PDF + foto</button>${reset}</div></div>`+
- (d.length?[['Per petugas','nama'],['Per halte','lokasi'],['Per tanggal','tgl']].map(([j,f])=>`<div class="pad"><b>${j}</b></div><div class="sheet">${group(d,r=>r[f]).map(([k,a])=>barisKlik(f,k,a.length)).join('')}</div>`).join(''):'<p class="pad">Tidak ada laporan pada filter ini.</p>');
+ (d.length?[['Per petugas','nama'],['Per halte','lokasi'],['Per tanggal','tgl']].map(([j,f])=>seksi(j,f,d)).join(''):'<p class="pad">Tidak ada laporan pada filter ini.</p>');
 }
 async function cetak(tbl){
  const d=[...terpilih()].reverse();
