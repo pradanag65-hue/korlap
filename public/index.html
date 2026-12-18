@@ -110,6 +110,46 @@ nav div button{flex:none;flex-direction:row;gap:12px;padding:12px 14px;font-size
 #list{columns:2;column-gap:0}#list .sheet{break-inside:avoid}
 form,#app:has(#prev)>.pad{max-width:640px;margin:auto}
 }
+/* v2: logo, ukuran, bayangan, batik */
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.2px}.brand img{border-radius:8px;box-shadow:0 2px 8px #0006}
+.brand.atas{padding:calc(14px + env(safe-area-inset-top)) 20px 0;font-size:14px}.brand.sisi{display:none}
+.oleh{color:var(--gold)!important}
+input,select,textarea{font-size:16px}
+#list .sheet,#list .sheet *{animation:none!important}
+.sheet{box-shadow:0 12px 28px -8px #0007,inset 0 1px 0 #ffffff12}
+.f{box-shadow:0 2px 8px #0003 inset}
+nav div{box-shadow:0 -10px 30px #0006}
+.pill,.av{box-shadow:0 3px 10px #0005}
+html{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.13;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23F0C355' stroke-width='1'%3E%3Cellipse cx='32' cy='14' rx='7' ry='13'/%3E%3Cellipse cx='32' cy='50' rx='7' ry='13'/%3E%3Cellipse cx='14' cy='32' rx='13' ry='7'/%3E%3Cellipse cx='50' cy='32' rx='13' ry='7'/%3E%3Ccircle cx='32' cy='32' r='2.5'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='64' cy='0' r='2'/%3E%3Ccircle cx='0' cy='64' r='2'/%3E%3Ccircle cx='64' cy='64' r='2'/%3E%3C/svg%3E");
+-webkit-mask-image:linear-gradient(#000,#0005 85%);mask-image:linear-gradient(#000,#0005 85%)}
+@media print{body::before{display:none}}
+/* HP: lebih kecil dan presisi */
+@media (max-width:759px){
+body{font-size:15px}
+h1{font-size:72px;letter-spacing:-2px;margin-top:20px}h2{font-size:22px}
+.pad{padding:18px 18px 8px}.sheet{margin:10px 14px;padding:2px 16px;border-radius:18px}
+.row{padding:14px 0}.row b{font-size:14.5px}.row small{font-size:12.5px}
+.ring{width:46px;height:46px}.ring span{width:38px;height:38px;font-size:11px}
+.av,.pill b{width:32px;height:32px;font-size:14px}.pill{font-size:12px}
+.act{min-height:44px;padding:10px 18px;font-size:14px}label{font-size:13px;margin:20px 0 6px}
+.f{min-height:50px;padding:12px 14px}
+nav div{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}nav div button{font-size:10.5px;padding:7px 0;gap:3px}
+nav svg{width:20px;height:20px}.fab{width:54px;height:54px;font-size:28px;right:18px}
+}
+/* desktop: penuh layar */
+@media (min-width:760px){
+body{max-width:none;padding:28px 40px 56px 264px}
+.brand.atas{display:none}
+.brand.sisi{display:flex;padding:8px 14px 24px;font-size:15px}.brand.sisi img{width:38px;height:38px}
+nav{left:0;width:232px}
+nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:4px 0;align-items:start}#list .sheet{margin:8px 10px}
+#app>.sheet{max-width:880px}
+#app:has(.dots){max-width:1180px}
+.fab{right:40px}
+}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -206,7 +246,7 @@ function render(){
   <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
   ${kartuHari()}<div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
  }else if(tab=='list'){
-  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="Cari halte, tanggal, pekerjaan" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
+  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
  }else if(tab=='rekap'){
   html=rekap();
  }else{
@@ -215,15 +255,15 @@ function render(){
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${tab==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
- app.innerHTML=html+`<nav><div>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
+ app.innerHTML=`<div class="brand atas"><img src="korlap-192.png" alt="" width="30" height="30"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><img src="korlap-192.png" alt="" width="30" height="30"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
 }
 let terakhir;
 function hitung(n){const el=$('h1'),t0=performance.now()+500;const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};step(t0)}
-const itemRiwayat=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(r.lokasi||'Tanpa lokasi')}</b><small>${esc(r.kerja)}</small></div></button>`;
+const itemRiwayat=r=>`<button class="row" onclick="detail('${esc(r.id)}')"><div><b>${esc(r.lokasi||'Tanpa lokasi')}</b>${admin()?`<small class="oleh">${esc(r.nama)}</small>`:''}<small>${esc(r.kerja)}</small></div></button>`;
 const perTanggal=a=>group(a,r=>r.tgl).map(([t,x])=>`<div class="sheet"><h3>${esc(t)}</h3>${x.map(itemRiwayat).join('')}</div>`).join('');
-function filter(){const s=q.toLowerCase();$('#list').innerHTML=perTanggal(all.filter(r=>[r.lokasi,r.tgl,r.kerja].join(' ').toLowerCase().includes(s)))||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
+function filter(){const s=q.toLowerCase();$('#list').innerHTML=perTanggal(all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.nama].join(' ').toLowerCase().includes(s)))||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
 function go(t){
  const ganti=()=>{tab=t;render();scrollTo(0,0)};
  document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(ganti):ganti();
