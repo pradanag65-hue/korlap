@@ -185,6 +185,12 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 #kabar[hidden]{display:none}#kabar button{margin-left:auto;flex:none;color:var(--gold);font-weight:600;padding:8px 6px;min-height:40px}
 @media (min-width:760px){#kabar{left:260px;right:24px;max-width:560px;margin:0}}
 .pad>.wide,form>.wide{margin-top:32px}
+#kamera{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#kamera video{flex:1;min-height:0;width:100%;object-fit:cover}
+.kbar{display:flex;align-items:center;justify-content:space-between;padding:18px 24px calc(18px + env(safe-area-inset-bottom));background:#000}
+.kbar>*{flex:1}.kbar .act{flex:none}
+.jepret{flex:none!important;width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff;margin:0 auto}
+.jepret:active{transform:scale(.9)}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -220,6 +226,7 @@ async function init(){
  if(!me||!localStorage.sesi)return loginForm();
  try{all=JSON.parse(localStorage.cache||'[]')}catch(e){}
  render();
+ if(muatDraft())isiLaporan();
  await kirimAntrean();
  try{const lama=JSON.stringify(all);await load();if(!$('form')&&JSON.stringify(all)!==lama)render()}catch(e){if(me)kabar(e instanceof TypeError?'Tidak bisa terhubung ke server. Menampilkan data tersimpan.':'Gagal ambil data: '+e.message)}
 }
@@ -396,19 +403,30 @@ function go(t){
  document.startViewTransition&&!matchMedia('(prefers-reduced-motion:reduce)').matches?document.startViewTransition(ganti):ganti();
 }
 let foto='',gps='',newId='';
+const muatDraft=()=>{try{const d=JSON.parse(localStorage.draft||'null');return d&&d.user==(me&&me.user)&&Date.now()-d.ts<864e5?d:null}catch(e){return null}};
+function simpanDraft(){
+ if(!$('#k'))return;
+ const d={user:me.user,ts:Date.now(),id:newId,s:$('#s').value,t:$('#t').value,h:$('#h').value,k:$('#k').value,gps,foto};
+ try{localStorage.draft=JSON.stringify(d)}catch(e){d.foto='';try{localStorage.draft=JSON.stringify(d)}catch(x){}}
+}
+const hapusDraft=()=>localStorage.removeItem('draft');
+function batalForm(){hapusDraft();tutupKamera();render()}
 function isiLaporan(){
- foto=gps='';newId='LAP-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ const dr=muatDraft();foto=dr?dr.foto||'':'';gps=dr?dr.gps||'':'';newId=dr?dr.id:'LAP-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
  let baku=[];try{baku=JSON.parse(localStorage.halte||'[]')}catch(e){}
  const halte=[...new Set(all.map(r=>r.lokasi).filter(Boolean))];
- app.innerHTML=`<form class="pad" onsubmit="save(event)"><div class="top"><h2>Input laporan</h2><button type="button" class="act" onclick="render()">Batal</button></div>
+ app.innerHTML=`<form class="pad" onsubmit="save(event)" oninput="simpanDraft()" onchange="simpanDraft()"><div class="top"><h2>Input laporan</h2><button type="button" class="act" onclick="batalForm()">Batal</button></div>${dr?'<p class="muted" style="margin-top:8px">Draf sebelumnya dilanjutkan.</p>':''}
  <label for="a">Nama</label><input id="a" class="f" readonly value="${esc(me.nama)}">
  <label for="s">Shift</label><select id="s" class="f" required><option value="">Pilih shift</option><option>PAGI</option><option>SIANG</option></select>
  <label for="t">Tanggal</label><input id="t" class="f" type="datetime-local" required value="${d.toISOString().slice(0,16)}">
  <label>Lokasi</label><input id="g" class="f" readonly placeholder="Mencari GPS"><div id="map"></div><button type="button" class="act" onclick="locate()">Ambil ulang lokasi</button>
  <label for="h">Nama halte/titik</label>${baku.length?`<select id="h" class="f" required><option value="">Pilih halte</option>${baku.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:`<input id="h" class="f" list="hl" required><datalist id="hl">${halte.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
  <label for="k">Deskripsi pekerjaan</label><textarea id="k" class="f" rows="3" required></textarea>
- <label for="p">Foto dokumentasi (wajib)</label><input id="p" class="f" type="file" accept="image/*" capture="environment" onchange="photo(this.files[0])"><img id="prev" hidden alt="Pratinjau foto"><button class="act gold wide">Simpan laporan</button></form>`;
- scrollTo(0,0);locate();
+ <label>Foto dokumentasi (wajib)</label><div class="aksi"><button type="button" class="act gold" onclick="bukaKamera()">Ambil foto</button><button type="button" class="act" onclick="$('#p').click()">Dari galeri</button></div><input id="p" type="file" accept="image/*" hidden onchange="photo(this.files[0])"><img id="prev" hidden alt="Pratinjau foto"><button class="act gold wide">Simpan laporan</button></form>`;
+ scrollTo(0,0);
+ if(dr){$('#s').value=dr.s;$('#t').value=dr.t||$('#t').value;$('#h').value=dr.h;$('#k').value=dr.k;tampilFoto();
+  if(gps){$('#g').value=gps;$('#map').innerHTML=`<iframe title="Peta lokasi" src="https://maps.google.com/maps?q=${gps}&z=17&output=embed"></iframe>`}else locate()}
+ else locate();
 }
 function locate(){
  const fail=()=>{if($('#g'))$('#g').placeholder='Lokasi gagal. Izinkan GPS lalu ambil ulang'};
@@ -416,7 +434,24 @@ function locate(){
  navigator.geolocation.getCurrentPosition(({coords:c})=>{if(!$('#g'))return;const a=c.latitude,o=c.longitude;gps=a.toFixed(6)+','+o.toFixed(6);$('#g').value=gps;
  $('#map').innerHTML=`<iframe title="Peta lokasi" src="https://maps.google.com/maps?q=${gps}&z=17&output=embed"></iframe>`},fail,{enableHighAccuracy:true,timeout:15000});
 }
-async function photo(f){if(!f)return;try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.75);$('#prev').src=foto;$('#prev').hidden=false}catch(e){alert('Foto tidak bisa dibaca. Pilih foto lain.')}}
+let strm=null;
+function tampilFoto(){const p=$('#prev');if(p&&foto){p.src=foto;p.hidden=false}}
+async function bukaKamera(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return $('#p').click();
+ try{strm=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+ catch(e){return alert('Kamera tidak bisa dibuka. Izinkan akses kamera di Chrome, atau pakai tombol Dari galeri.')}
+ const el=document.createElement('div');el.id='kamera';
+ el.innerHTML='<video playsinline muted autoplay></video><div class="kbar"><button type="button" class="act" onclick="tutupKamera()">Tutup</button><button type="button" class="jepret" aria-label="Ambil foto" onclick="jepret()"></button><span></span></div>';
+ document.body.append(el);const v=el.querySelector('video');v.srcObject=strm;v.play().catch(()=>{});
+}
+function tutupKamera(){if(strm)strm.getTracks().forEach(t=>t.stop());strm=null;const el=$('#kamera');if(el)el.remove()}
+function jepret(){
+ const v=$('#kamera video');if(!v||!v.videoWidth)return;
+ const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ foto=c.toDataURL('image/jpeg',.75);tutupKamera();tampilFoto();simpanDraft();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tutupKamera()});
+async function photo(f){if(!f)return;try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.75);tampilFoto();simpanDraft()}catch(e){alert('Foto tidak bisa dibaca. Pilih foto lain.')}}
 async function save(e){
  e.preventDefault();if(!foto)return alert('Foto dokumentasi belum diisi.');
  const[d,j]=$('#t').value.split('T');
@@ -426,9 +461,9 @@ async function save(e){
   busy=false;
   if(!(x instanceof TypeError)&&navigator.onLine)return alert('Gagal menyimpan: '+x.message+'. Coba tekan Simpan lagi.');
   try{localStorage.antrean=JSON.stringify([...antre().filter(y=>y.data.id!==data.id),{user:me.user,data}])}catch(e){return alert('Memori antrean penuh. Cari sinyal lalu tekan Simpan lagi.')}
-  go('home');return alert('Tidak ada sinyal. Laporan disimpan di HP dan dikirim nanti.');
+  hapusDraft();go('home');return alert('Tidak ada sinyal. Laporan disimpan di HP dan dikirim nanti.');
  }
- busy=false;tab='list';q='';render();load().then(render).catch(()=>alert('Tersimpan, tapi daftar belum bisa diperbarui.'));
+ hapusDraft();busy=false;tab='list';q='';render();load().then(render).catch(()=>alert('Tersimpan, tapi daftar belum bisa diperbarui.'));
 }
 function detail(id){const r=all.find(x=>x.id==id);
  app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
