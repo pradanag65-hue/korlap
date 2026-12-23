@@ -187,9 +187,9 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 .pad>.wide,form>.wide{margin-top:32px}
 #kamera{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
 #kamera video{flex:1;min-height:0;width:100%;object-fit:cover}
-.kbar{display:flex;align-items:center;justify-content:space-between;padding:18px 24px calc(18px + env(safe-area-inset-bottom));background:#000}
-.kbar>*{flex:1}.kbar .act{flex:none}
-.jepret{flex:none!important;width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff;margin:0 auto}
+.kbar{display:grid;grid-template-columns:1fr 78px 1fr;align-items:center;padding:18px 20px calc(18px + env(safe-area-inset-bottom));background:#000}
+.kbar .act{justify-self:start}
+.jepret{justify-self:center;width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff;margin:0}
 .jepret:active{transform:scale(.9)}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
@@ -197,10 +197,11 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let all=[],tab='home',q='',inst,busy=false,bulan='',namaF='',dari='',sampai='',me=JSON.parse(localStorage.me||'null');
 const admin=()=>me&&me.role=='admin';
-async function api(body){
+async function api(body,coba=0){
  const r=await fetch('/api/laporan',{method:body?'POST':'GET',headers:{authorization:localStorage.sesi||'','content-type':'application/json'},body:body&&JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(r.status==401&&!(body&&body.action=='login'))keluar();
+ if(!r.ok&&/sibuk/i.test(j.error||'')&&coba<2){await new Promise(y=>setTimeout(y,1500*(coba+1)));return api(body,coba+1)}
  if(!r.ok||!j.ok)throw Error(j.error||'Server tidak merespons');return j;
 }
 function keluar(){['sesi','me','cache','pin','nama'].forEach(k=>localStorage.removeItem(k));me=null;all=[];tab='home';q='';bulan=namaF=dari=sampai='';loginForm()}
