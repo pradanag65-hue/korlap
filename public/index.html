@@ -191,6 +191,16 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 .kbar .act{justify-self:start}
 .jepret{justify-self:center;width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff;margin:0}
 .jepret:active{transform:scale(.9)}
+#hasil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:#000b;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#hasil .kartu{width:100%;max-width:340px;background:var(--card);border:1px solid var(--off);border-radius:24px;padding:28px 22px 22px;text-align:center;box-shadow:0 20px 60px #000a;animation:naik .4s cubic-bezier(.22,1,.36,1)}
+#hasil .ikon{width:76px;height:76px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;animation:muncul .5s cubic-bezier(.34,1.56,.64,1)}
+#hasil .ikon svg{width:40px;height:40px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:44;animation:gambar .6s .2s cubic-bezier(.22,1,.36,1) backwards}
+#hasil .ikon.ok{background:#1f9d5c}#hasil .ikon.gagal{background:#d64545}#hasil .ikon.tunda{background:#c99a2e}
+#hasil .spin{width:52px;height:52px;margin:6px auto 18px;border-radius:50%;border:4px solid var(--off);border-top-color:var(--gold);animation:putar .9s linear infinite}
+#hasil h3{font-size:19px;margin-bottom:6px;font-weight:600}#hasil p{color:var(--soft);font-size:14px;line-height:1.5}
+#hasil .aksi{flex-direction:column;margin-top:22px}#hasil .act{width:100%;text-align:center}
+@keyframes gambar{from{stroke-dashoffset:44}}@keyframes muncul{from{transform:scale(.4);opacity:0}}@keyframes putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#hasil .spin{animation-duration:2.4s}}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -453,18 +463,34 @@ function jepret(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)tutupKamera()});
 async function photo(f){if(!f)return;try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.75);tampilFoto();simpanDraft()}catch(e){alert('Foto tidak bisa dibaca. Pilih foto lain.')}}
+let tHasil=null;
+const IKON={ok:'<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',gagal:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',tunda:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
+function hasil(jenis,judul,teks,tombol=[],otomatis=0){
+ clearTimeout(tHasil);
+ let el=$('#hasil');if(!el){el=document.createElement('div');el.id='hasil';el.setAttribute('role','alertdialog');el.setAttribute('aria-live','assertive');document.body.append(el)}
+ el.innerHTML=`<div class="kartu">${jenis=='proses'?'<div class="spin" aria-hidden="true"></div>':`<div class="ikon ${jenis}">${IKON[jenis]}</div>`}<h3>${esc(judul)}</h3><p>${esc(teks)}</p>${tombol.length?`<div class="aksi">${tombol.map((t,i)=>`<button type="button" class="act ${i?'':'gold'}" onclick="${t.f}">${esc(t.t)}</button>`).join('')}</div>`:''}</div>`;
+ if(otomatis)tHasil=setTimeout(()=>{const t=tombol[0];if($('#hasil'))t?new Function(t.f)():tutupHasil()},otomatis);
+}
+function tutupHasil(){clearTimeout(tHasil);const el=$('#hasil');if(el)el.remove()}
+function ulangSimpan(){tutupHasil();const f=$('form');if(f)f.requestSubmit()}
 async function save(e){
- e.preventDefault();if(!foto)return alert('Foto dokumentasi belum diisi.');
+ e.preventDefault();
+ if(!foto)return hasil('gagal','Foto belum diisi','Ambil foto dokumentasi dulu sebelum menyimpan.',[{t:'Tutup',f:'tutupHasil()'}]);
  const[d,j]=$('#t').value.split('T');
  if(busy)return;busy=true;
  const data={id:newId,shift:$('#s').value,tgl:d.split('-').reverse().join('/'),jam:j,gps,lokasi:$('#h').value.trim(),kerja:$('#k').value.trim(),foto};
+ hasil('proses','Mengirim laporan…','Mohon tunggu, jangan tutup aplikasi.');
  try{await api({action:'add',data})}catch(x){
   busy=false;
-  if(!(x instanceof TypeError)&&navigator.onLine)return alert('Gagal menyimpan: '+x.message+'. Coba tekan Simpan lagi.');
-  try{localStorage.antrean=JSON.stringify([...antre().filter(y=>y.data.id!==data.id),{user:me.user,data}])}catch(e){return alert('Memori antrean penuh. Cari sinyal lalu tekan Simpan lagi.')}
-  hapusDraft();go('home');return alert('Tidak ada sinyal. Laporan disimpan di HP dan dikirim nanti.');
+  if(!(x instanceof TypeError)&&navigator.onLine)return hasil('gagal','Laporan GAGAL disimpan',x.message+'. Isian kamu masih aman, silakan coba lagi.',[{t:'Coba lagi',f:'ulangSimpan()'},{t:'Tutup',f:'tutupHasil()'}]);
+  try{localStorage.antrean=JSON.stringify([...antre().filter(y=>y.data.id!==data.id),{user:me.user,data}])}
+  catch(e){return hasil('gagal','Laporan GAGAL disimpan','Memori HP untuk antrean penuh. Cari sinyal lalu tekan Coba lagi.',[{t:'Coba lagi',f:'ulangSimpan()'},{t:'Tutup',f:'tutupHasil()'}])}
+  hapusDraft();go('home');
+  return hasil('tunda','Belum terkirim','Tidak ada sinyal. Laporan disimpan di HP dan akan dikirim otomatis saat ada sinyal.',[{t:'Oke',f:'tutupHasil()'}]);
  }
- hapusDraft();busy=false;tab='list';q='';render();load().then(render).catch(()=>alert('Tersimpan, tapi daftar belum bisa diperbarui.'));
+ busy=false;hapusDraft();tab='list';q='';render();
+ hasil('ok','Laporan berhasil tersimpan','Terima kasih, laporanmu sudah masuk ke spreadsheet.',[{t:'Selesai',f:'tutupHasil()'}],2600);
+ load().then(render).catch(()=>{});
 }
 function detail(id){const r=all.find(x=>x.id==id);
  app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?`<p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka foto</a></p>`:''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0)}
