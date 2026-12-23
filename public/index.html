@@ -184,6 +184,7 @@ nav div{box-shadow:6px 0 28px #0005;background:#0F4636}
 #kabar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));max-width:456px;margin:auto;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#2a2a1e;border:1px solid var(--gold);box-shadow:0 10px 30px #0008;font-size:13px;animation:naik .4s both}
 #kabar[hidden]{display:none}#kabar button{margin-left:auto;flex:none;color:var(--gold);font-weight:600;padding:8px 6px;min-height:40px}
 @media (min-width:760px){#kabar{left:260px;right:24px;max-width:560px;margin:0}}
+.pad>.wide,form>.wide{margin-top:32px}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -292,6 +293,20 @@ async function cetak(tbl){
  const el=$('#cetak');el.innerHTML=html;await Promise.all([...el.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));
  render();if(gagal)alert(gagal+' foto gagal diambil.');print();
 }
+function sandiHalaman(){
+ return `<form class="pad" onsubmit="gantiSandi(event)"><div class="top"><h2>Ganti password</h2><button type="button" class="act" onclick="go('me')">Kembali</button></div>
+ <label for="p0">Password lama</label><input id="p0" class="f" type="password" autocomplete="current-password"><small class="muted" style="margin-top:6px">Kosongkan kalau akun ini belum punya password.</small>
+ <label for="p1">Password baru</label><input id="p1" class="f" type="password" autocomplete="new-password" minlength="6" maxlength="64" required><small class="muted" style="margin-top:6px">Minimal 6 karakter.</small>
+ <label for="p2">Ulangi password baru</label><input id="p2" class="f" type="password" autocomplete="new-password" required>
+ <button class="act gold wide">Simpan password</button></form>`;
+}
+async function gantiSandi(e){
+ e.preventDefault();const b=e.submitter,p1=$('#p1').value;
+ if(p1!==$('#p2').value)return alert('Password baru dan ulangannya tidak sama.');
+ b.disabled=true;
+ try{await api({action:'ganti_password',lama:$('#p0').value,baru:p1});alert('Password berhasil diganti.');go('me')}
+ catch(x){b.disabled=false;alert(x.message)}
+}
 const halteDaftar=()=>{try{return JSON.parse(localStorage.halte||'[]')}catch(e){return[]}};
 let tunda=null;
 function halteHalaman(){
@@ -351,13 +366,15 @@ function render(){
   html=rekap();
  }else if(tab=='rinci'&&admin()&&rincian){
   html=rinciHalaman();
+ }else if(tab=='sandi'){
+  html=sandiHalaman();
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Keamanan</label><div class="aksi"><button class="act" onclick="go('sandi')">Ganti password</button></div><label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
- const b=(t,l)=>`<button class="${(tab=='rinci'?'rekap':tab)==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
+ const b=(t,l)=>`<button class="${(tab=='rinci'?'rekap':tab=='sandi'||tab=='halte'?'me':tab)==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
  app.innerHTML=`<div class="brand atas"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
