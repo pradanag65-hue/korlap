@@ -231,8 +231,35 @@ body::before{opacity:0}body.batik::before{opacity:var(--batik-op)}
 :root[data-tema=terang] nav div{box-shadow:0 -6px 20px #0a3a2c22}
 #hasil .ikon.info{background:#2f7d6a}#hasil .ikon.tanya{background:#c99a2e}
 @media print{html,body{background:#fff!important}}
+.sheet h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ringkas{font-style:normal;font-size:12px;font-weight:400;color:var(--soft);letter-spacing:0;text-align:right;flex:none}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
+const VAPID='BPRPuo5RLxjjfC0RCJ5slhjV7tt4gkFH3gXK2r9WPYqYbFk8K42bjIshNS8WGLkTrn_MMn1oLhvCiCUOLW70D3A';
+const kunciApp=k=>{const b=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pushDidukung=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+async function isiNotif(){
+ const el=$('#notif');if(!el)return;
+ if(!pushDidukung()){el.innerHTML='<p class="muted">HP atau browser ini belum mendukung notifikasi. Di iPhone, pasang app ke layar utama dulu.</p>';return}
+ let sub=null;try{sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription()}catch(e){}
+ const e2=$('#notif');if(!e2)return;
+ if(sub&&Notification.permission=='granted')e2.innerHTML='<p class="muted">Aktif. Pengingat dikirim jam 08.00 dan 16.00 WIB selama laporan hari itu belum kamu isi.</p><div class="aksi" style="margin-top:10px"><button class="act" onclick="matikanNotif()">Matikan</button></div>';
+ else if(Notification.permission=='denied')e2.innerHTML='<p class="muted">Notifikasi diblokir. Buka pengaturan situs di Chrome, lalu izinkan Notifikasi.</p>';
+ else e2.innerHTML='<p class="muted">Dapat pengingat di HP setiap hari kalau kamu belum input laporan.</p><div class="aksi" style="margin-top:10px"><button class="act gold" onclick="aktifkanNotif()">Aktifkan notifikasi</button></div>';
+}
+async function aktifkanNotif(){
+ try{
+  if(await Notification.requestPermission()!='granted'){isiNotif();return alert('Izin notifikasi tidak diberikan, jadi pengingat belum aktif.')}
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:kunciApp(VAPID)});
+  await api({action:'push_simpan',endpoint:sub.endpoint});
+  reg.showNotification('Laporan Korlap',{body:'Pengingat harian sudah aktif.',icon:'korlap-192.png'});
+  hasil('ok','Notifikasi aktif','Kamu akan diingatkan setiap hari jam 08.00 dan 16.00 kalau belum input laporan.',[{t:'Oke',f:'tutupHasil()'}],2600);
+ }catch(e){hasil('gagal','Notifikasi gagal diaktifkan',e instanceof TypeError?'Tidak ada sinyal. Coba lagi saat tersambung.':String(e.message||e),[{t:'Tutup',f:'tutupHasil()'}])}
+ isiNotif();
+}
+async function matikanNotif(){
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await api({action:'push_hapus',endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
+ isiNotif();
+}
 const tema=()=>localStorage.tema||'gelap';
 function terapkanTema(){const t=tema(),terang=t=='terang'||(t=='auto'&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.tema=terang?'terang':'gelap';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=terang?'#F3EFE2':'#0A3A2C'}
 function setTema(v){localStorage.tema=v;terapkanTema();render()}
@@ -434,7 +461,7 @@ function render(){
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Keamanan</label><div class="aksi"><button class="act" onclick="go('sandi')">Ganti password</button></div><label>Tampilan</label><div class="seg">${[['auto','Otomatis'],['terang','Terang'],['gelap','Gelap']].map(([v,l])=>`<button class="${tema()==v?'on':''}" onclick="setTema('${v}')">${l}</button>`).join('')}</div><label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div><div class="merek kecil"><img src="logo-transjogja.png" alt="Trans Jogja" width="140" height="60"></div></div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Keamanan</label><div class="aksi"><button class="act" onclick="go('sandi')">Ganti password</button></div>${me.role=='korlap'?'<label>Pengingat harian</label><div id="notif"></div>':''}<label>Tampilan</label><div class="seg">${[['auto','Otomatis'],['terang','Terang'],['gelap','Gelap']].map(([v,l])=>`<button class="${tema()==v?'on':''}" onclick="setTema('${v}')">${l}</button>`).join('')}</div><label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div><div class="merek kecil"><img src="logo-transjogja.png" alt="Trans Jogja" width="140" height="60"></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${(tab=='rinci'?'rekap':tab=='sandi'||tab=='halte'?'me':tab)==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
@@ -443,6 +470,7 @@ function render(){
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
  app.innerHTML=`<div class="brand atas"><span>Laporan Korlap</span></div>`+html+`<nav><div><span class="brand sisi"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
+ if(tab=='me')isiNotif();
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
 }
 let terakhir;
@@ -453,9 +481,10 @@ const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const tglPanjang=r=>{const[d,m,y]=r.tgl.split('/'),t=new Date(y,m-1,d);return HARI[t.getDay()]+', '+t.toLocaleDateString('id-ID',{day:'numeric',month:'long'})};
 let terbuka=new Set(),awalBulan=false;
 const tog=(m,o)=>{if(!q)o?terbuka.add(m):terbuka.delete(m)};
+const ringkasHari=y=>admin()?`${new Set(y.map(r=>r.nama)).size} korlap · ${y.length} laporan`:`${y.length} laporan`;
 const perBulan=(a,cari)=>{
  if(!awalBulan&&a.length){terbuka.add(bulanDari(a[0]));awalBulan=true}
- return group(a,bulanDari).map(([m,x])=>`<details class="bulan" ${cari||terbuka.has(m)?'open':''} ontoggle="tog('${m}',this.open)"><summary><span>${esc(namaBulan(m))}</span><em>${x.length} laporan</em></summary><div class="hari">${group(x,r=>r.tgl).map(([t,y])=>`<div class="sheet"><h3>${esc(tglPanjang(y[0]))}</h3>${y.map(itemRiwayat).join('')}</div>`).join('')}</div></details>`).join('')};
+ return group(a,bulanDari).map(([m,x])=>`<details class="bulan" ${cari||terbuka.has(m)?'open':''} ontoggle="tog('${m}',this.open)"><summary><span>${esc(namaBulan(m))}</span><em>${x.length} laporan</em></summary><div class="hari">${group(x,r=>r.tgl).map(([t,y])=>`<div class="sheet"><h3><span>${esc(tglPanjang(y[0]))}</span><em class="ringkas">${ringkasHari(y)}</em></h3>${y.map(itemRiwayat).join('')}</div>`).join('')}</div></details>`).join('')};
 function filter(){const s=q.toLowerCase();if(!all.length)return $('#list').innerHTML=memuat?skelList():kosongHtml;$('#list').innerHTML=perBulan(all.filter(r=>[r.lokasi,r.tgl,r.kerja,r.nama].join(' ').toLowerCase().includes(s)),q)||'<p class="row">Tidak ada yang cocok. Coba kata lain.</p>'}
 function go(t){
  const ganti=()=>{tab=t;render();scrollTo(0,0)};
