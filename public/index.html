@@ -581,7 +581,7 @@ async function save(e){
   return hasil('tunda','Belum terkirim','Tidak ada sinyal. Laporan disimpan di HP dan akan dikirim otomatis saat ada sinyal.',[{t:'Oke',f:'tutupHasil()'}]);
  }
  busy=false;hapusDraft();tab='list';q='';render();
- hasil('ok','Laporan berhasil tersimpan','Terima kasih, laporanmu sudah masuk ke spreadsheet.',[{t:'Selesai',f:'tutupHasil()'}],2600);
+ hasil('ok','Laporan berhasil tersimpan','Terima kasih, '+(me.nama||me.user)+', sudah mengisi laporan.',[{t:'Selesai',f:'tutupHasil()'}],2600);
  load().then(render).catch(()=>{});
 }
 function detail(id){const r=all.find(x=>x.id==id);
