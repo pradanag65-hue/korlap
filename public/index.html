@@ -546,7 +546,7 @@ async function save(e){
  load().then(render).catch(()=>{});
 }
 function detail(id){const r=all.find(x=>x.id==id);
- app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?'<div id="fd" class="fd sk" aria-label="Memuat foto"></div>':''}${admin()?`<p><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></p>`:''}</div>`;scrollTo(0,0);muatFoto(r)}
+ app.innerHTML=`<div class="pad"><button class="act" onclick="render()">Kembali</button><h2 style="margin-top:16px">${esc(r.lokasi)}</h2><p class="muted">${esc(r.tgl)} ${esc(r.jam)}, shift ${esc(r.shift)}<br>${esc(r.nama)}<br>GPS: ${esc(r.gps)||'tidak ada'}</p>${/^-?[\d.]+,-?[\d.]+$/.test(r.gps)?`<p style="margin-top:12px"><a class="act" target="_blank" rel="noopener" href="https://maps.google.com/?q=${r.gps}">Buka di Maps</a></p>`:''}<p style="margin:14px 0">${esc(r.kerja)}</p>${/^https:/.test(r.foto)?'<div id="fd" class="fd sk" aria-label="Memuat foto"></div>':''}<div class="aksi" style="margin-top:20px"><button class="act gold" onclick="editLaporan('${esc(id)}')">Edit laporan</button><button class="act" onclick="del('${esc(id)}')">Hapus laporan</button></div></div>`;scrollTo(0,0);muatFoto(r)}
 const cacheFoto={};
 async function muatFoto(r){
  if(!$('#fd'))return;
@@ -555,7 +555,41 @@ async function muatFoto(r){
  try{const j=await api({action:'foto',id:r.id});if(!j.foto)throw 0;cacheFoto[r.id]=j.foto;pasang(j.foto)}
  catch(e){const x=$('#fd');if(x){x.classList.remove('sk');x.innerHTML=`<p class="muted" style="padding:16px">Foto belum bisa dimuat.</p><a class="act" target="_blank" rel="noopener" href="${esc(r.foto)}">Buka di Drive</a>`}}
 }
-async function del(id){if(!await tanya('Hapus laporan?','Laporan ini akan dihapus permanen dan tidak bisa dikembalikan.','Hapus'))return;try{await api({action:'delete',id});await load();render()}catch(e){alert('Gagal menghapus: '+e.message)}}
+async function del(id){
+ if(!await tanya('Hapus laporan?','Laporan ini akan dihapus permanen dan tidak bisa dikembalikan.','Hapus'))return;
+ hasil('proses','Menghapus laporan…','Mohon tunggu sebentar.');
+ try{await api({action:'delete',id});await load();render();hasil('ok','Laporan dihapus','Laporan sudah dihapus dari spreadsheet.',[{t:'Oke',f:'tutupHasil()'}],2000)}
+ catch(e){hasil('gagal','Laporan GAGAL dihapus',e instanceof TypeError?'Tidak ada sinyal. Coba lagi saat tersambung.':e.message,[{t:'Tutup',f:'tutupHasil()'}])}
+}
+function editLaporan(id){
+ const r=all.find(x=>x.id==id);if(!r)return;foto='';
+ let baku=[];try{baku=JSON.parse(localStorage.halte||'[]')}catch(e){}
+ if(baku.length&&!baku.includes(r.lokasi))baku=[r.lokasi,...baku];
+ const[d,m,y]=r.tgl.split('/'),tv=`${y}-${m}-${d}T${r.jam.padStart(5,'0')}`;
+ app.innerHTML=`<form class="pad" onsubmit="simpanEdit(event,'${esc(id)}')"><div class="top"><h2>Edit laporan</h2><button type="button" class="act" onclick="detail('${esc(id)}')">Batal</button></div>
+ <label for="es">Shift</label><select id="es" class="f" required><option ${r.shift=='PAGI'?'selected':''}>PAGI</option><option ${r.shift=='SIANG'?'selected':''}>SIANG</option></select>
+ <label for="et">Tanggal</label><input id="et" class="f" type="datetime-local" required value="${tv}">
+ <label for="eh">Nama halte/titik</label>${baku.length?`<select id="eh" class="f" required>${baku.map(x=>`<option ${x==r.lokasi?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="eh" class="f" required maxlength="120" value="${esc(r.lokasi)}">`}
+ <label for="ek">Deskripsi pekerjaan</label><textarea id="ek" class="f" rows="4" required maxlength="2000">${esc(r.kerja)}</textarea>
+ ${/^https:/.test(r.foto)?'<label>Foto saat ini</label><div id="fd" class="fd sk"></div>':''}
+ <label>Ganti foto (boleh dikosongkan)</label><div class="aksi"><button type="button" class="act" onclick="bukaKamera()">Ambil foto baru</button><button type="button" class="act" onclick="$('#p').click()">Dari galeri</button></div><input id="p" type="file" accept="image/*" hidden onchange="photo(this.files[0])"><img id="prev" hidden alt="Foto baru">
+ <button class="act gold wide">Simpan perubahan</button></form>`;
+ document.body.classList.remove('batik');scrollTo(0,0);muatFoto(r);
+}
+async function simpanEdit(e,id){
+ e.preventDefault();if(busy)return;busy=true;
+ const[d,j]=$('#et').value.split('T'),data={id,shift:$('#es').value,tgl:d.split('-').reverse().join('/'),jam:j,lokasi:$('#eh').value.trim(),kerja:$('#ek').value.trim(),foto};
+ hasil('proses','Menyimpan perubahan…','Mohon tunggu, jangan tutup aplikasi.');
+ try{
+  const j2=await api({action:'edit',data});busy=false;
+  const r=all.find(x=>x.id==id);if(r){Object.assign(r,{shift:data.shift,tgl:data.tgl,jam:data.jam,lokasi:data.lokasi,kerja:data.kerja,foto:j2.foto||r.foto})}
+  if(foto)delete cacheFoto[id];foto='';
+  try{localStorage.cache=JSON.stringify(all)}catch(x){}
+  detail(id);hasil('ok','Perubahan tersimpan','Laporan sudah diperbarui.',[{t:'Selesai',f:'tutupHasil()'}],2200);
+  load().then(()=>{if($('#fd')&&!$('form'))detail(id)}).catch(()=>{});
+ }catch(x){busy=false;
+  hasil('gagal','Perubahan GAGAL disimpan',x instanceof TypeError?'Tidak ada sinyal. Edit hanya bisa saat tersambung ke internet.':x.message,[{t:'Coba lagi',f:'ulangSimpan()'},{t:'Tutup',f:'tutupHasil()'}])}
+}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.act')&&navigator.vibrate)navigator.vibrate(12)});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='me'&&me)render()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
