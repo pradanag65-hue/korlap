@@ -242,7 +242,7 @@ async function isiNotif(){
  if(!pushDidukung()){el.innerHTML='<p class="muted">HP atau browser ini belum mendukung notifikasi. Di iPhone, pasang app ke layar utama dulu.</p>';return}
  let sub=null;try{sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription()}catch(e){}
  const e2=$('#notif');if(!e2)return;
- if(sub&&Notification.permission=='granted')e2.innerHTML='<p class="muted">Aktif. Pengingat dikirim jam 08.00 dan 16.00 WIB selama laporan hari itu belum kamu isi.</p><div class="aksi" style="margin-top:10px"><button class="act" onclick="matikanNotif()">Matikan</button></div>';
+ if(sub&&Notification.permission=='granted')e2.innerHTML='<p class="muted">Aktif. Pengingat dikirim jam 08.00 dan 16.00 WIB selama laporan hari itu belum kamu isi.</p><div class="aksi" style="margin-top:10px"><button class="act gold" onclick="kirimTes(this)">Kirim tes</button><button class="act" onclick="matikanNotif()">Matikan</button></div>';
  else if(Notification.permission=='denied')e2.innerHTML='<p class="muted">Notifikasi diblokir. Buka pengaturan situs di Chrome, lalu izinkan Notifikasi.</p>';
  else e2.innerHTML='<p class="muted">Dapat pengingat di HP setiap hari kalau kamu belum input laporan.</p><div class="aksi" style="margin-top:10px"><button class="act gold" onclick="aktifkanNotif()">Aktifkan notifikasi</button></div>';
 }
@@ -255,6 +255,16 @@ async function aktifkanNotif(){
   hasil('ok','Notifikasi aktif','Kamu akan diingatkan setiap hari jam 08.00 dan 16.00 kalau belum input laporan.',[{t:'Oke',f:'tutupHasil()'}],2600);
  }catch(e){hasil('gagal','Notifikasi gagal diaktifkan',e instanceof TypeError?'Tidak ada sinyal. Coba lagi saat tersambung.':String(e.message||e),[{t:'Tutup',f:'tutupHasil()'}])}
  isiNotif();
+}
+async function kirimTes(b){
+ b.disabled=true;
+ try{
+  const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if(!sub)throw Error('Notifikasi belum aktif di HP ini');
+  await api({action:'push_tes',endpoint:sub.endpoint});
+  hasil('ok','Tes terkirim','Dalam beberapa detik, notifikasi "Laporan Korlap" harus muncul di bar atas HP. Kalau lebih dari 1 menit belum muncul, cek mode hemat baterai atau izin notifikasi Chrome.',[{t:'Oke',f:'tutupHasil()'}]);
+ }catch(e){hasil('gagal','Tes gagal',e instanceof TypeError?'Tidak ada sinyal. Coba lagi saat tersambung.':String(e.message||e),[{t:'Tutup',f:'tutupHasil()'}])}
+ b.disabled=false;
 }
 async function matikanNotif(){
  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await api({action:'push_hapus',endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
