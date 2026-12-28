@@ -35,3 +35,22 @@ export async function kirimPengingat(env) {
   if (mati.length) await skrip(env, { action: "push_buang", endpoints: mati });
   return { total: j.daftar.length, dikirim: terkirim, dilewati: j.daftar.length - target.length, dibuang: mati.length };
 }
+
+const HOST_PUSH = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
+
+// Kirim satu notifikasi tes ke HP milik pengguna yang sedang login
+export async function kirimTes(env, endpoint) {
+  let u;
+  try { u = new URL(String(endpoint || "")); } catch (e) { return { ok: false, error: "Alamat notifikasi tidak valid" }; }
+  if (u.protocol !== "https:" || !HOST_PUSH.test(u.hostname)) return { ok: false, error: "Alamat notifikasi tidak dikenal" };
+  if (!env.VAPID_PRIVATE_JWK) return { ok: false, error: "Kunci VAPID belum dipasang di Cloudflare (VAPID_PRIVATE_JWK)" };
+  try {
+    const r = await fetch(endpoint, { method: "POST", headers: { Authorization: await headerVapid(endpoint, env.VAPID_PRIVATE_JWK), TTL: "600", Urgency: "high" } });
+    if (r.ok) return { ok: true };
+    if (r.status === 404 || r.status === 410) return { ok: false, error: "Langganan sudah tidak berlaku. Matikan lalu aktifkan notifikasi lagi." };
+    if (r.status === 401 || r.status === 403) return { ok: false, error: "Kunci ditolak layanan notifikasi. Cek isi VAPID_PRIVATE_JWK." };
+    return { ok: false, error: "Layanan notifikasi menolak (kode " + r.status + ")" };
+  } catch (e) {
+    return { ok: false, error: "Layanan notifikasi tidak terjangkau" };
+  }
+}
