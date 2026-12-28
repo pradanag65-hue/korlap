@@ -1,3 +1,4 @@
+import { kirimTes } from '../../pengingat.js';
 const enc = new TextEncoder();
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -19,6 +20,7 @@ export async function onRequest({ request, env }) {
       if (!sesi || sesi.exp < Date.now()) return out({ error: 'Sesi habis, masuk lagi' }, 401);
       body.auth = sesi.u;
     }
+    if (body.action === 'push_tes') { const h = await kirimTes(env, body.endpoint); return out(h, h.ok ? 200 : 400); }
     const r = await fetch(env.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...body, token: env.SHEET_TOKEN }) });
     const j = await r.json();
     if (j.ok && body.action === 'login') {
