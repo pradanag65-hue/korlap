@@ -232,6 +232,7 @@ body::before{opacity:0}body.batik::before{opacity:var(--batik-op)}
 #hasil .ikon.info{background:#2f7d6a}#hasil .ikon.tanya{background:#c99a2e}
 @media print{html,body{background:#fff!important}}
 .sheet h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ringkas{font-style:normal;font-size:12px;font-weight:400;color:var(--soft);letter-spacing:0;text-align:right;flex:none}
+.tautan{color:var(--aksen);font-weight:600;text-decoration:underline;padding:6px 2px}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const VAPID='BPRPuo5RLxjjfC0RCJ5slhjV7tt4gkFH3gXK2r9WPYqYbFk8K42bjIshNS8WGLkTrn_MMn1oLhvCiCUOLW70D3A';
@@ -276,8 +277,9 @@ function setTema(v){localStorage.tema=v;terapkanTema();render()}
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(tema()=='auto')terapkanTema()});
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let memuat=true,all=[],tab='home',q='',inst,busy=false,bulan='',namaF='',dari='',sampai='',me=JSON.parse(localStorage.me||'null');
+let mundur=null,masihAda=false,batasKey='',memuat=true,all=[],tab='home',q='',inst,busy=false,bulan='',namaF='',dari='',sampai='',me=JSON.parse(localStorage.me||'null');
 const admin=()=>me&&me.role=='admin';
+const peran=()=>admin()?'Admin':me.role=='tga'?'TGA':'Korlap';
 async function api(body,coba=0){
  const r=await fetch('/api/laporan',{method:body?'POST':'GET',headers:{authorization:localStorage.sesi||'','content-type':'application/json'},body:body&&JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
@@ -293,7 +295,19 @@ async function masuk(e){e.preventDefault();const b=e.submitter;b.disabled=true;
 const key=r=>r.tgl.split('/').reverse().join('')+r.jam;
 const date=r=>{const[d,m,y]=r.tgl.split('/');return new Date(y,m-1,d)};
 const sort=a=>a.sort((a,b)=>key(b).localeCompare(key(a)));
-async function load(){const j=await api();me=j.me;localStorage.me=JSON.stringify(me);localStorage.halte=JSON.stringify(j.halte||[]);all=sort(j.data);try{localStorage.cache=JSON.stringify(all)}catch(e){}}
+const kunciBatas=()=>{if(mundur===null)mundur=(me&&me.role=='admin')?0:1;const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-mundur);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+'01'};
+const sejakLabel=()=>namaBulan(batasKey.slice(4,6)+'/'+batasKey.slice(0,4));
+async function muatLebih(b){
+ if(b){b.disabled=true;b.textContent='Memuat…'}
+ mundur++;try{await load()}catch(e){mundur--;alert('Gagal memuat data lama: '+e.message)}
+ render();
+}
+async function setDari(v){
+ dari=v;
+ if(v&&masihAda){const k=v.replace(/-/g,'');let n=0;while(masihAda&&batasKey>k&&n++<36){mundur++;try{await load()}catch(e){mundur--;break}}}
+ render();
+}
+async function load(){const dk=kunciBatas(),j=await api({action:'list',dari:dk});masihAda=!!j.masihAda;batasKey=dk;me=j.me;localStorage.me=JSON.stringify(me);localStorage.halte=JSON.stringify(j.halte||[]);all=sort(j.data);try{localStorage.cache=JSON.stringify(all)}catch(e){}}
 function kabar(t){
  let el=$('#kabar');if(!el){el=document.createElement('div');el.id='kabar';el.setAttribute('role','status');document.body.append(el)}
  el.innerHTML=`<span>${esc(t)}</span><button onclick="coba()">Coba lagi</button>`;el.hidden=false;
@@ -341,8 +355,9 @@ const tglID=v=>v.split('-').reverse().join('/');
 const terpilih=()=>all.filter(r=>(!bulan||bulanDari(r)==bulan)&&(!namaF||r.nama==namaF)&&(!dari||kunci(r)>=dari.replace(/-/g,''))&&(!sampai||kunci(r)<=sampai.replace(/-/g,'')));
 const adaFilter=()=>bulan||namaF||dari||sampai;
 const labelFilter=()=>[bulan&&namaBulan(bulan),namaF,(dari||sampai)&&`${dari?tglID(dari):'awal'} s/d ${sampai?tglID(sampai):'sekarang'}`].filter(Boolean).join(' · ')||'Semua data';
+const catatMuat=()=>masihAda?`<p class="muted" style="margin-top:8px">Data dimuat sejak ${esc(sejakLabel())}. <button class="tautan" onclick="muatLebih(this)">Muat lebih lama</button></p>`:'';
 const aturUlang=()=>{bulan=namaF=dari=sampai='';render()};
-const filterTgl=()=>`<div class="dua"><div><label for="d1">Dari tanggal</label><input id="d1" class="f" type="date" value="${dari}" max="${sampai}" onchange="dari=this.value;render()"></div><div><label for="d2">Sampai tanggal</label><input id="d2" class="f" type="date" value="${sampai}" min="${dari}" onchange="sampai=this.value;render()"></div></div>`;
+const filterTgl=()=>`<div class="dua"><div><label for="d1">Dari tanggal</label><input id="d1" class="f" type="date" value="${dari}" max="${sampai}" onchange="setDari(this.value)"></div><div><label for="d2">Sampai tanggal</label><input id="d2" class="f" type="date" value="${sampai}" min="${dari}" onchange="sampai=this.value;render()"></div></div>`;
 let rincian=null;
 const labelTgl=k=>{const[d,m,y]=k.split('/');if(!y)return k;const t=new Date(y,m-1,d);return HARI[t.getDay()].slice(0,3)+', '+t.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})};
 const barisKlik=(f,k,n,max)=>`<button class="row" data-f="${f}" data-v="${esc(k)}" onclick="buka(this.dataset.f,this.dataset.v)"><div class="isi"><span>${esc(f=='tgl'?labelTgl(k):k)}</span><i class="bar" style="--w:${Math.max(4,n/max*100)}%"></i></div><b>${n}</b><span class="panah" aria-hidden="true"></span></button>`;
@@ -368,12 +383,12 @@ function rinciHalaman(){
 const baris=(j,n)=>`<div class="row"><div>${esc(j)}</div><b style="margin-left:auto">${n}</b></div>`;
 function rekap(){
  const d=terpilih(),ringkas=`<p class="muted" style="margin-top:16px">${d.length} laporan${adaFilter()?' · '+esc(labelFilter()):''}</p>`,reset=adaFilter()?'<button class="act" onclick="aturUlang()">Atur ulang filter</button>':'';
- if(!admin())return `<div class="pad"><h2>Rekap harian</h2>${filterTgl()}${ringkas}<div class="aksi" style="margin-top:12px">${reset}</div></div>`+(group(d,r=>r.tgl).map(([t,a])=>`<div class="sheet"><div class="row"><b>${esc(t)}</b><span style="margin-left:auto">${a.length} laporan</span></div>${a.map(item).join('')}</div>`).join('')||'<p class="pad">Tidak ada laporan. Ubah tanggal atau tekan + untuk mengisi.</p>');
+ if(!admin())return `<div class="pad"><h2>Rekap harian</h2>${filterTgl()}${ringkas}${catatMuat()}<div class="aksi" style="margin-top:12px">${reset}</div></div>`+(group(d,r=>r.tgl).map(([t,a])=>`<div class="sheet"><div class="row"><b>${esc(t)}</b><span style="margin-left:auto">${a.length} laporan</span></div>${a.map(item).join('')}</div>`).join('')||'<p class="pad">Tidak ada laporan. Ubah tanggal atau tekan + untuk mengisi.</p>');
  const opsi=(arr,cur,fn)=>arr.map(([v])=>`<option value="${esc(v)}" ${v==cur?'selected':''}>${esc(fn(v))}</option>`).join('');
  return `<div class="pad"><h2>Rekap</h2>
  <div class="dua"><div><label for="bl">Bulan</label><select id="bl" class="f" onchange="bulan=this.value;render()"><option value="">Semua bulan</option>${opsi(group(all,bulanDari),bulan,namaBulan)}</select></div>
  <div><label for="nm">Nama petugas</label><select id="nm" class="f" onchange="namaF=this.value;render()"><option value="">Semua petugas</option>${opsi(group(all,r=>r.nama).sort((x,y)=>x[0].localeCompare(y[0])),namaF,v=>v)}</select></div></div>
- ${filterTgl()}${ringkas}
+ ${filterTgl()}${ringkas}${catatMuat()}
  <div class="aksi" style="margin-top:12px"><button class="act gold" onclick="excel()">Ekspor ke Excel (${d.length})</button><button class="act" onclick="cetak(this)">Cetak PDF + foto</button>${reset}</div></div>`+
  (d.length?grafik(d)+[['Per petugas','nama'],['Per halte','lokasi'],['Per tanggal','tgl']].map(([j,f])=>seksi(j,f,d)).join(''):'<p class="pad">Tidak ada laporan pada filter ini.</p>');
 }
@@ -458,10 +473,10 @@ function render(){
   const mon=d=>d.toLocaleDateString('id',{month:'short'});
   const n={};all.forEach(r=>r.lokasi&&(n[r.lokasi]=(n[r.lokasi]||0)+1));
   html=`<div class="pad"><div class="top"><div class="top"><span class="av">${esc(nama[0])}</span>${h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam'}, ${esc(nama)}</div><span class="pill"><b>${now.getDate()}</b>${mon(now)}</span></div>
-  <h1>${all.length}</h1><h2>laporan tercatat</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
+  <h1>${all.length}</h1><h2>${masihAda?'laporan sejak '+esc(sejakLabel()):'laporan tercatat'}</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
   ${kartuHari()}<div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
  }else if(tab=='list'){
-  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>`;
+  html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>${masihAda?`<div class="pad"><p class="muted">Menampilkan data sejak ${esc(sejakLabel())}. Pencarian hanya mencakup data yang sudah dimuat.</p><button class="act wide" style="margin-top:12px" onclick="muatLebih(this)">Muat bulan sebelumnya</button></div>`:''}`;
  }else if(tab=='rekap'){
   html=rekap();
  }else if(tab=='rinci'&&admin()&&rincian){
@@ -471,7 +486,7 @@ function render(){
  }else if(tab=='halte'&&admin()){
   html=halteHalaman();
  }else{
-  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${admin()?'Admin':'Korlap'}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Keamanan</label><div class="aksi"><button class="act" onclick="go('sandi')">Ganti password</button></div>${me.role=='korlap'?'<label>Pengingat harian</label><div id="notif"></div>':''}<label>Tampilan</label><div class="seg">${[['auto','Otomatis'],['terang','Terang'],['gelap','Gelap']].map(([v,l])=>`<button class="${tema()==v?'on':''}" onclick="setTema('${v}')">${l}</button>`).join('')}</div><label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div><div class="merek kecil"><img src="logo-transjogja.png" alt="Trans Jogja" width="140" height="60"></div></div>`;
+  html=`<div class="pad"><h2>Profil</h2><p style="margin:12px 0 4px"><b>${esc(me.nama)}</b><span class="muted">${peran()}</span></p>${admin()?`<label>Master data</label><div class="aksi"><button class="act" onclick="go('halte')">Kelola daftar halte (${halteDaftar().length})</button></div>`:''}${matchMedia('(display-mode: standalone)').matches?'':`<label>Aplikasi</label>${inst?'<div class="aksi"><button class="act" onclick="inst.prompt()">Install di HP ini</button></div>':'<p class="muted">Buka menu Chrome (titik tiga di kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>'}`}<label>Keamanan</label><div class="aksi"><button class="act" onclick="go('sandi')">Ganti password</button></div>${!admin()?'<label>Pengingat harian</label><div id="notif"></div>':''}<label>Tampilan</label><div class="seg">${[['auto','Otomatis'],['terang','Terang'],['gelap','Gelap']].map(([v,l])=>`<button class="${tema()==v?'on':''}" onclick="setTema('${v}')">${l}</button>`).join('')}</div><label>Akun</label><div class="aksi"><button class="act gold" onclick="keluar()">Keluar</button></div><div class="merek kecil"><img src="logo-transjogja.png" alt="Trans Jogja" width="140" height="60"></div></div>`;
  }
  const ic={home:'M3 11l9-8 9 8M5 10v10h14V10',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',rekap:'M5 21V11M12 21V3M19 21v-7',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
  const b=(t,l)=>`<button class="${(tab=='rinci'?'rekap':tab=='sandi'||tab=='halte'?'me':tab)==t?'on':''}" onclick="q='';go('${t}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[t]}"/></svg>${l}</button>`;
@@ -491,7 +506,7 @@ const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const tglPanjang=r=>{const[d,m,y]=r.tgl.split('/'),t=new Date(y,m-1,d);return HARI[t.getDay()]+', '+t.toLocaleDateString('id-ID',{day:'numeric',month:'long'})};
 let terbuka=new Set(),awalBulan=false;
 const tog=(m,o)=>{if(!q)o?terbuka.add(m):terbuka.delete(m)};
-const ringkasHari=y=>admin()?`${new Set(y.map(r=>r.nama)).size} korlap · ${y.length} laporan`:`${y.length} laporan`;
+const ringkasHari=y=>admin()?`${new Set(y.map(r=>r.nama)).size} petugas · ${y.length} laporan`:`${y.length} laporan`;
 const perBulan=(a,cari)=>{
  if(!awalBulan&&a.length){terbuka.add(bulanDari(a[0]));awalBulan=true}
  return group(a,bulanDari).map(([m,x])=>`<details class="bulan" ${cari||terbuka.has(m)?'open':''} ontoggle="tog('${m}',this.open)"><summary><span>${esc(namaBulan(m))}</span><em>${x.length} laporan</em></summary><div class="hari">${group(x,r=>r.tgl).map(([t,y])=>`<div class="sheet"><h3><span>${esc(tglPanjang(y[0]))}</span><em class="ringkas">${ringkasHari(y)}</em></h3>${y.map(itemRiwayat).join('')}</div>`).join('')}</div></details>`).join('')};
