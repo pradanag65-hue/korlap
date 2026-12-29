@@ -7,6 +7,6 @@ export default {
     return env.ASSETS.fetch(request);
   },
   scheduled(event, env, ctx) {
-    ctx.waitUntil(kirimPengingat(env).then(h => console.log('pengingat', event.cron, JSON.stringify(h))).catch(e => console.log('pengingat GAGAL', String(e))));
+    ctx.waitUntil(kirimPengingat(env, event).then(h => console.log('pengingat', event.cron, JSON.stringify(h))).catch(e => console.log('pengingat GAGAL', String(e))));
   }
 };
