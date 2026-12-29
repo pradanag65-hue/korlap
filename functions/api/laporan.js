@@ -23,7 +23,7 @@ export async function onRequest({ request, env }) {
     if (body.action === 'push_tes') { const h = await kirimTes(env, body.endpoint); return out(h, h.ok ? 200 : 400); }
     const r = await fetch(env.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...body, token: env.SHEET_TOKEN }) });
     const j = await r.json();
-    if (j.ok && body.action === 'login') {
+    if (j.ok && (body.action === 'login' || body.action === 'ganti_username')) {
       const p = b64(enc.encode(JSON.stringify({ u: j.me.user, exp: Date.now() + 12 * 3600e3 })));
       j.session = p + '.' + b64(await crypto.subtle.sign('HMAC', key, enc.encode(p)));
     }
