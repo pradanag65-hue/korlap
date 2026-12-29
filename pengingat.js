@@ -17,23 +17,45 @@ async function skrip(env, body) {
   return r.json();
 }
 
-export async function kirimPengingat(env) {
+// Satu tanda tangan dipakai untuk semua endpoint di layanan yang sama (hemat CPU)
+async function pembuatHeader(jwkJson) {
+  const key = await crypto.subtle.importKey("jwk", JSON.parse(jwkJson), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const simpan = new Map();
+  return async endpoint => {
+    const aud = new URL(endpoint).origin;
+    if (!simpan.has(aud)) {
+      const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+      const claim = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SUBJECT })));
+      const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(head + "." + claim));
+      simpan.set(aud, "vapid t=" + head + "." + claim + "." + b64u(sig) + ", k=" + VAPID_PUBLIC);
+    }
+    return simpan.get(aud);
+  };
+}
+
+const JML_KELOMPOK = 15, MAKS_PER_JALAN = 40;
+const kelompok = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h % JML_KELOMPOK; };
+
+// Dijalankan tiap menit pada 15 menit pertama jadwal; tiap menit mengurus satu kelompok
+// (batas paket gratis: 50 pemanggilan keluar per jalan).
+export async function kirimPengingat(env, event) {
   if (!env.SCRIPT_URL || !env.SHEET_TOKEN || !env.VAPID_PRIVATE_JWK) return { dilewati: "env belum lengkap" };
+  const menit = event && event.scheduledTime ? new Date(event.scheduledTime).getUTCMinutes() : 0;
   const j = await skrip(env, { action: "push_daftar" });
   if (!j.ok) return { dilewati: j.error };
-  const target = j.daftar.filter(x => !x.sudah), mati = [];
+  const giliran = j.daftar.filter(x => kelompok(x.endpoint) === menit % JML_KELOMPOK);
+  const target = giliran.filter(x => !x.sudah).slice(0, MAKS_PER_JALAN), mati = [];
+  const header = await pembuatHeader(env.VAPID_PRIVATE_JWK);
   let terkirim = 0;
-  for (let i = 0; i < target.length; i += 10) {
-    await Promise.all(target.slice(i, i + 10).map(async x => {
-      try {
-        const r = await fetch(x.endpoint, { method: "POST", headers: { Authorization: await headerVapid(x.endpoint, env.VAPID_PRIVATE_JWK), TTL: "43200", Urgency: "normal" } });
-        if (r.status === 404 || r.status === 410) mati.push(x.endpoint);
-        else if (r.ok) terkirim++;
-      } catch (e) {}
-    }));
-  }
+  await Promise.all(target.map(async x => {
+    try {
+      const r = await fetch(x.endpoint, { method: "POST", headers: { Authorization: await header(x.endpoint), TTL: "43200", Urgency: "normal" } });
+      if (r.status === 404 || r.status === 410) mati.push(x.endpoint);
+      else if (r.ok) terkirim++;
+    } catch (e) {}
+  }));
   if (mati.length) await skrip(env, { action: "push_buang", endpoints: mati });
-  return { total: j.daftar.length, dikirim: terkirim, dilewati: j.daftar.length - target.length, dibuang: mati.length };
+  return { kelompok: menit % JML_KELOMPOK, kelompokIni: giliran.length, dikirim: terkirim, sudahLapor: giliran.length - target.length, dibuang: mati.length, totalLangganan: j.daftar.length };
 }
 
 const HOST_PUSH = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
