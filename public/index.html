@@ -373,6 +373,16 @@ body::after{opacity:.045}
  .hero{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ikon angka" "sub sub";column-gap:24px;row-gap:6px;align-items:center}
  .hero-isi{display:contents}.hero-ikon{grid-area:ikon}.hero h1{grid-area:angka}.hero h2{grid-area:sub;margin:8px 0 0;font-size:27px}
 }
+/* ===== laptop: skala lebih kecil dan rapat ===== */
+@media (min-width:760px){
+ html{zoom:.84}
+ .hero h1{font-size:92px}.hero h2{font-size:24px}
+ .hero{padding:24px 28px}.hero-ikon{width:92px;height:92px;border-radius:24px}.hero-ikon .ic{width:50px;height:50px}
+ .titik-kartu{padding:22px 28px}
+ .hari-ini{padding:18px 24px}.hi-teks b{font-size:22px}
+ .halte-kartu{padding:12px;gap:8px}.hrow{padding:11px 18px}
+ .hrow .ring{width:58px;height:58px}.hrow .ring span{width:47px;height:47px}
+}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const VAPID='BPRPuo5RLxjjfC0RCJ5slhjV7tt4gkFH3gXK2r9WPYqYbFk8K42bjIshNS8WGLkTrn_MMn1oLhvCiCUOLW70D3A';
