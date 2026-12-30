@@ -306,6 +306,73 @@ body::after{opacity:.045}
 }
 :root[data-tema=terang] nav div button.on{background:#f0c3552e;color:#7a5400}
 @media (min-width:760px){body::before,body.batik::before,html::after{width:300px;height:300px}#app::before{width:300px;height:220px}}
+
+/* ===== v6: Beranda & sidebar mengikuti desain dashboard ===== */
+:root{--swoosh-tr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 220'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23f0c355' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23f8e08a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M110 -10C300 90 440 62 575 -8' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M210 -10C350 56 460 44 575 22' fill='none' stroke='url(%23g)' stroke-width='1.5' opacity='.55'/%3E%3C/svg%3E");--swoosh-nav:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 244 170'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23f0c355' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23f8e08a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-10 180C70 168 170 122 252 26L252 180Z' fill='%23ffffff' fill-opacity='.04'/%3E%3Cpath d='M-10 180C70 168 170 122 252 26' fill='none' stroke='url(%23g)' stroke-width='2.4'/%3E%3Cpath d='M-10 184C80 176 180 134 252 50' fill='none' stroke='url(%23g)' stroke-width='1.2' opacity='.6'/%3E%3C/svg%3E");--angka:linear-gradient(180deg,#fff6c4,#f0b72a)}
+:root[data-tema=terang]{--angka:linear-gradient(180deg,#d9a21c,#8a5f00)}
+.daun{width:34px;height:34px;flex:none}
+.beranda{padding:14px 18px 8px}
+.kolom-kiri,.kolom-kanan{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sapa{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sapa-nama{display:flex;align-items:center;gap:12px;min-width:0;font-size:16px}
+.pill.tgl{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--kartu-bg);border:1px solid var(--kartu-bd);font-size:13.5px;font-weight:600;flex:none}
+.pill.tgl .ic{width:18px;height:18px;color:var(--aksen)}
+.hero{display:flex;align-items:center;gap:20px}.hero-ikon{display:none}
+.hero h1{margin:0;font-size:72px;line-height:1;letter-spacing:-2px;background:var(--angka);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h2{margin:6px 0 0;font-size:22px;font-weight:600}
+.hari-ini,.halte-kartu{background:var(--kartu-bg);border:1px solid var(--kartu-bd);border-radius:22px;box-shadow:0 14px 30px -14px #000b,inset 0 1px 0 #ffffff12}
+.hari-ini{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.hi-teks{flex:1;min-width:0}.hi-teks b{font-size:18px}.hi-teks em{font-style:normal;color:var(--aksen)}
+.hi-teks small{display:block;margin-top:5px;font-size:13px;opacity:.85;line-height:1.4}
+.wa-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:99px;background:linear-gradient(#0f6b3f,#0a4a2c);border:1.5px solid var(--gold);color:#eaffef;font-weight:600;font-size:14.5px;flex:none;box-shadow:0 0 16px #f0c35533}
+.wa-btn .ic{width:22px;height:22px;color:#6ef0a0}
+.halte-kartu{padding:10px;display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;border-radius:18px;background:var(--tombol-bg);border:1px solid var(--kartu-bd);text-align:left;color:var(--ink)}
+.hrow>div{flex:1;min-width:0}.hrow b{display:block;font-size:16px}.hrow small{display:block;margin-top:2px;color:var(--soft);font-size:13px}
+.hrow>.ic{width:20px;height:20px}
+.hrow .ring{width:54px;height:54px;background:conic-gradient(var(--gold) var(--p),#ffffff22 0)}.hrow .ring span{width:44px;height:44px;font-weight:600}
+:root[data-tema=terang] .hrow .ring{background:conic-gradient(var(--gold) var(--p),#0a3a2c1f 0)}
+@media (min-width:760px){
+ body::before,body.batik::before{left:auto;right:0;top:0;width:560px;height:220px;background:var(--swoosh-tr) right top/100% 100% no-repeat;opacity:1}
+ html::after{display:none}
+ body.batik #app::before{display:none}
+ nav{width:244px}
+ nav div{background:var(--swoosh-nav) left bottom/100% auto no-repeat,linear-gradient(180deg,#0d4a33,#06291c);border-right:1px solid #ffffff14;box-shadow:none;padding:26px 16px;gap:8px}
+ :root[data-tema=terang] nav div{background:var(--swoosh-nav) left bottom/100% auto no-repeat,linear-gradient(180deg,#fffdf6,#efe9d2)}
+ .brand.sisi{display:flex;align-items:center;gap:12px;padding:4px 10px 26px;font-size:20px;font-weight:700}
+ .brand.sisi .daun{width:40px;height:40px}
+ nav div button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 18px;border-radius:16px;font-size:17px;border:1px solid transparent;color:var(--ink)}
+ nav div button svg{width:26px;height:26px}
+ nav div button.on{background:linear-gradient(180deg,#1f8d55,#126a3f);border-color:#4fd08a66;color:#f6e27a;box-shadow:0 8px 20px -10px #000a}
+ nav div button.on svg{color:#f3c94a}
+ :root[data-tema=terang] nav div button.on{background:linear-gradient(180deg,#f8e9b0,#f0d57a);color:#5a3d00;border-color:#d9b84a}
+ body{padding-left:284px}
+ #app:has(.beranda){display:block;max-width:1280px}
+ .beranda{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;padding:0}
+ .kolom-kiri,.kolom-kanan{gap:20px}
+ .sapa{padding:8px 4px 4px;min-height:60px}.sapa-nama{font-size:18px}
+ .hero,.titik-kartu{background:var(--kartu-bg);border:1px solid var(--kartu-bd);border-radius:26px;box-shadow:0 18px 40px -18px #000c,inset 0 1px 0 #ffffff14}
+ .hero{padding:28px 32px;gap:24px;position:relative;overflow:hidden}
+ .hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:340px;height:260px;border-radius:50%;background:radial-gradient(#ffffff14,#0000 70%);pointer-events:none}
+ .hero-ikon{display:grid;place-items:center;width:104px;height:104px;border-radius:26px;background:linear-gradient(145deg,#31ad6b,#0e5a38);border:2px solid #f0c355;box-shadow:0 0 24px #f0c35544,inset 0 1px 0 #ffffff55;flex:none}
+ .hero-ikon .ic{width:56px;height:56px;color:#c3f5d3;stroke-width:1.5}
+ .hero h1{font-size:104px;letter-spacing:-3px}.hero h2{font-size:28px}
+ .titik-kartu{padding:26px 30px}
+ .dots{grid-template:repeat(3,13px)/repeat(19,1fr);gap:14px 0;margin-top:0}.dots i{width:13px;height:13px}
+ .dots i.on{box-shadow:0 0 10px #f0c35566}
+ .ends{font-size:14px;margin-top:14px}
+ .hari-ini{padding:22px 26px;border-radius:26px;gap:18px}.hi-teks b{font-size:24px}.hi-teks small{font-size:14px}
+ .wa-btn{padding:14px 22px;font-size:16px}
+ .halte-kartu{padding:14px;border-radius:26px;gap:10px}
+ .hrow{padding:14px 20px;border-radius:22px;gap:18px}.hrow b{font-size:19px}.hrow small{font-size:15px}
+ .hrow .ring{width:64px;height:64px}.hrow .ring span{width:52px;height:52px;font-size:14px}
+ .hrow>.ic{width:24px;height:24px}
+}
+@media (min-width:760px){
+ .brand.sisi{font-size:18.5px;white-space:nowrap;padding-left:8px;gap:10px}
+ .hero{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ikon angka" "sub sub";column-gap:24px;row-gap:6px;align-items:center}
+ .hero-isi{display:contents}.hero-ikon{grid-area:ikon}.hero h1{grid-area:angka}.hero h2{grid-area:sub;margin:8px 0 0;font-size:27px}
+}
 </style></head><body><main id="app"></main><section id="cetak"></section>
 <script>
 const VAPID='BPRPuo5RLxjjfC0RCJ5slhjV7tt4gkFH3gXK2r9WPYqYbFk8K42bjIshNS8WGLkTrn_MMn1oLhvCiCUOLW70D3A';
@@ -345,6 +412,8 @@ async function matikanNotif(){
  isiNotif();
 }
 const IC={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-5.5 6.5-5.5s6.5 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17.5 14.5c2.8 0 4.5 1.5 4.5 4.5"/>',db:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',shield:'<path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',moon:'<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',logout:'<path d="M9 4H5a2 2 0 00-2 2v12a2 2 0 002 2h4M16 8l4 4-4 4M20 12H9"/>',chev:'<path d="M9 6l6 6-6 6"/>',bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/>',chart:'<path d="M5 21V11M12 21V3M19 21v-7"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'};
+IC.doc='<path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M10 13h6M10 17h6M10 9h2"/>';IC.kal='<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>';IC.wa='<path d="M20 12a8 8 0 01-11.8 7L4 20l1.1-4A8 8 0 1120 12z"/><path d="M9.2 8.8c-.4 2.4 2.6 5.6 5.6 6l1.2-1.4-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>';
+const DAUN='<svg class="daun" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C4 11 10 4 21 3c-1 11-7 17-14 17z" fill="#48c47c"/><path d="M4 20c4-6 8-10 13-13" stroke="#0a3d2a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
 const ico=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const grup=(ikon,judul,isi,kls='')=>`<section class="grup ${kls}"><div class="tab">${ico(ikon)}<b>${judul}</b></div><div class="isi">${isi}</div></section>`;
 const mbtn=(ikon,teks,fn,kls='')=>`<button class="mbtn ${kls}" onclick="${fn}">${ico(ikon)}<span>${teks}</span>${ico('chev')}</button>`;
@@ -417,7 +486,7 @@ const hariIni=()=>new Date().toLocaleDateString('en-GB');
 function kartuHari(){
  const a=all.filter(r=>r.tgl==hariIni()),q=milik().length,nama=[...new Set(a.map(r=>r.nama))];
  return (q?`<div class="sheet"><div class="row"><div><b>${q} laporan belum terkirim</b><small>Terkirim otomatis saat ada sinyal dan app terbuka</small></div><button class="act" style="margin-left:auto" onclick="kirimAntrean()">Kirim</button></div></div>`:'')+
- `<div class="sheet"><div class="row"><div><b>Hari ini: ${a.length} laporan</b><small>${admin()?(nama.length?'Sudah lapor: '+esc(nama.join(', ')):'Belum ada yang lapor'):(a.length?'Laporan hari ini sudah masuk':'Belum ada laporan, tekan + untuk mengisi')}</small></div>${a.length?'<button class="act" style="margin-left:auto" onclick="bagikan()">WhatsApp</button>':''}</div></div>`;
+ `<section class="hari-ini"><div class="hi-teks"><b>Hari ini: <em>${a.length} laporan</em></b><small>${admin()?(nama.length?'Sudah lapor: '+esc(nama.join(', ')):'Belum ada yang lapor'):(a.length?'Laporan hari ini sudah masuk':'Belum ada laporan, tekan + untuk mengisi')}</small></div>${a.length?`<button class="wa-btn" onclick="bagikan()">${ico('wa')}<span>WhatsApp</span></button>`:''}</section>`;
 }
 function bagikan(){
  const a=all.filter(r=>r.tgl==hariIni());
@@ -568,9 +637,12 @@ function render(){
   const dots=[...Array(57)].map((_,i)=>{const d=new Date(end);d.setDate(d.getDate()-56+i);return d});
   const mon=d=>d.toLocaleDateString('id',{month:'short'});
   const n={};all.forEach(r=>r.lokasi&&(n[r.lokasi]=(n[r.lokasi]||0)+1));
-  html=`<div class="pad"><div class="top"><div class="top"><span class="av">${esc(nama[0])}</span>${h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam'}, ${esc(nama)}</div><span class="pill"><b>${now.getDate()}</b>${mon(now)}</span></div>
-  <h1>${all.length}</h1><h2>${masihAda?'laporan sejak '+esc(sejakLabel()):'laporan tercatat'}</h2><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></div>
-  ${kartuHari()}<div class="sheet">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<button class="row" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div></button>`).join('')}</div>`;
+  const urut=Object.entries(n).sort((x,y)=>y[1]-x[1]),lihatH=lengkap.has('beranda')?urut:urut.slice(0,6),sapa=h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam';
+  html=`<div class="beranda"><div class="kolom-kiri">
+  <div class="sapa"><div class="sapa-nama"><span class="av">${esc(nama[0])}</span><span>${sapa}, ${esc(nama)} <span class="lambai" aria-hidden="true">\u{1F44B}</span></span></div><span class="pill tgl">${ico('kal')}<span>${now.getDate()} ${mon(now)}</span></span></div>
+  <section class="hero"><span class="hero-ikon">${ico('doc')}</span><div class="hero-isi"><h1>${all.length}</h1><h2>${masihAda?'laporan sejak '+esc(sejakLabel()):'laporan tercatat'}</h2></div></section>
+  <section class="titik-kartu"><div class="dots">${dots.map(d=>`<i class="${days.has(d.toDateString())?'on':''}" style="--i:${Math.floor(dots.indexOf(d)/3)}"></i>`).join('')}</div><div class="ends"><span>${mon(dots[0])}</span><span>${mon(end)}</span></div></section>
+  </div><div class="kolom-kanan">${kartuHari()}${urut.length?`<section class="halte-kartu">${lihatH.map(([l,c])=>`<button class="hrow" data-l="${esc(l)}" onclick="q=this.dataset.l;go('list')"><span class="ring" style="--p:${c/all.length*100}%"><span>${Math.round(c/all.length*100)}%</span></span><div><b>${esc(l)}</b><small>${c} laporan</small></div>${ico('chev')}</button>`).join('')}${urut.length>6?`<button class="lihat" onclick="toggleLengkap('beranda')">${lengkap.has('beranda')?'Ringkas':'Lihat semua ('+urut.length+')'}</button>`:''}</section>`:''}</div></div>`;
  }else if(tab=='list'){
   html=`<div class="pad"><h2>Riwayat</h2><input class="f" aria-label="Cari" placeholder="${admin()?'Cari nama, halte, tanggal, pekerjaan':'Cari halte, tanggal, pekerjaan'}" value="${esc(q)}" oninput="q=this.value;filter()"></div><div id="list"></div>${masihAda?`<div class="pad"><p class="muted">Menampilkan data sejak ${esc(sejakLabel())}. Pencarian hanya mencakup data yang sudah dimuat.</p><button class="act wide" style="margin-top:12px" onclick="muatLebih(this)">Muat bulan sebelumnya</button></div>`:''}`;
  }else if(tab=='rekap'){
@@ -598,7 +670,7 @@ function render(){
  document.body.classList.toggle('batik',tab=='home');
  if(tab=='home'&&memuat&&!all.length)html=skelHome(nama);
  const tanda=tab+all.length+'/'+milik().length,gerak=tanda!==terakhir;terakhir=tanda;app.className=gerak?'in':'';
- app.innerHTML=`<div class="brand atas appbar"><span>Laporan Korlap</span><i class="peran-chip">${ico('shield')}${peran()}</i></div>`+html+`<nav><div><span class="brand sisi"><span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
+ app.innerHTML=`<div class="brand atas appbar"><span>Laporan Korlap</span><i class="peran-chip">${ico('shield')}${peran()}</i></div>`+html+`<nav><div><span class="brand sisi">${DAUN}<span>Laporan Korlap</span></span>${b('home','Beranda')}${b('list','Riwayat')}${b('rekap','Rekap')}${b('me','Profil')}</div><button class="fab" aria-label="Laporan baru" onclick="isiLaporan()">+</button></nav>`;
  if(tab=='list')filter();
  if(tab=='me')isiNotif();
  if(gerak&&tab=='home'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)hitung(all.length);
